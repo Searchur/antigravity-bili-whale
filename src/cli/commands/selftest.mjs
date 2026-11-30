@@ -53,7 +53,7 @@ try {
   if (result.error || ![0, 3].includes(result.status)) throw Error('deps failed')
   const { items } = JSON.parse(result.stdout)
   for (const item of items) {
-    const optional = item.name.startsWith('ffmpeg')
+    const optional = item.key === 'ffmpeg'
     line(item.ok ? OK : optional ? WARN : NO, item.name, item.detail || item.fix || '请查看依赖体检')
     if (!item.ok && item.fix) console.log('    ' + item.fix)
   }
