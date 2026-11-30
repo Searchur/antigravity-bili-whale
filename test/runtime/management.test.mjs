@@ -164,7 +164,7 @@ test('dependency probe discards an account result after credentials change durin
     import fs from 'node:fs'
     import path from 'node:path'
     fs.writeFileSync(path.join(process.env.BILI_WHALE_HOME, 'credentials.json'), JSON.stringify({ sessdata: 'new-offline-fixture', bili_jct: 'b'.repeat(32) }))
-    console.log(JSON.stringify({items: [{name: 'B站 cookie', ok: true, detail: '已登录：Old probe（mid 99）'}]}))
+    console.log(JSON.stringify({items: [{key: 'bili-login', name: 'B 站 cookie', ok: true, detail: '已登录：Old probe（UID 99）', account: { mid: '99', name: 'Old probe' }}]}))
   `)
   const report = await api.checkDeps()
   assert.equal(report.self, null)

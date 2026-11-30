@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { execFile } from 'node:child_process'
-import { PLUGIN_ROOT, WHALE_HOME, configPath } from '../core/paths.mjs'
+import { PLUGIN_ROOT, WHALE_HOME, configPath, dataPathsFor } from '../core/paths.mjs'
 import { INSTALL_INFO, assertIndependentInstall, compareSemver, installPluginPayload } from './install.mjs'
 
 export { compareSemver } from './install.mjs'
@@ -289,7 +289,7 @@ export async function applyPluginUpdate({
   if (local.isGitCheckout) {
     throw new Error('当前插件目录属于 Git 开发仓库，请直接使用 git pull 更新，避免覆盖本地开发改动。')
   }
-  const resolvedCfgFile = cfgFile ?? (whaleHome === WHALE_HOME ? configPath : path.join(whaleHome, 'config.json'))
+  const resolvedCfgFile = dataPathsFor(whaleHome, { cfgFile: cfgFile ?? process.env.BILI_WHALE_CONFIG ?? (whaleHome === WHALE_HOME ? configPath : undefined) }).config
   const dataPaths = [whaleHome, resolvedCfgFile]
   assertIndependentInstall(pluginRoot, dataPaths)
 

@@ -558,13 +558,13 @@ export function createApiHandlers({
   function formatDepsCards(rawItems, scheduler, livePid = null) {
     const cards = []
     for (const it of rawItems || []) {
-      const rawName = String(it.name || '')
+      const itemKey = String(it.key || '')
       const detail = String(it.detail || '')
-      // 跳过生物钟（已归类到「动态与记忆」）及独立数据目录（已归类到「关于与更新 → 目录路径与项目说明」）
-      if (rawName.includes('生物钟') || rawName.includes('独立数据目录')) continue
+      // 按稳定 key 匹配：生物钟（已归类到「动态与记忆」）与独立数据目录（已归类到「关于与更新 → 目录路径与项目说明」）在此跳过
+      if (itemKey === 'night' || itemKey === 'data-dir') continue
 
       let key = 'other'
-      let name = rawName
+      let name = String(it.name || '')
       let version = ''
       let location = ''
       let summary = detail
@@ -572,15 +572,15 @@ export function createApiHandlers({
       let pause
       let status = it.ok ? 'ok' : 'error'
 
-      if (rawName.startsWith('Node.js')) {
+      if (itemKey === 'node') {
         key = 'node'
         name = 'Node.js 运行环境'
         version = detail.trim()
         summary = it.ok ? '满足插件脚本与后台守护最低版本要求（Node 24+）。' : '版本过低，请升级至 Node.js 24 LTS+。'
-      } else if (rawName.startsWith('node 运行时')) {
+      } else if (itemKey === 'node-bin') {
         key = 'node-bin'
         location = detail.trim()
-      } else if (rawName.startsWith('ffmpeg')) {
+      } else if (itemKey === 'ffmpeg') {
         key = 'ffmpeg'
         name = 'ffmpeg（视频抽帧组件）'
         if (!it.ok) status = 'optional'
@@ -590,26 +590,26 @@ export function createApiHandlers({
         version = it.ok ? (cleanVer.startsWith('v') ? cleanVer : `v${cleanVer}`) : '未安装'
         location = (secondLine || '').replace(/^路径[：:]\s*/, '')
         summary = it.ok ? '支持视频关键帧抽取与画面理解。' : '视频抽帧必需组件：未安装时仅能读取字幕、弹幕与热评，无法查看视频画面（可运行 winget install Gyan.FFmpeg 安装）。'
-      } else if (rawName.includes('cookie')) {
+      } else if (itemKey === 'bili-login') {
         key = 'bilibili'
         name = '大鲸鱼 B 站登录状态'
         if (it.paused) {
           version = '暂缓校验'
           status = 'paused'
         } else if (it.ok) {
-          const m = detail.match(/已登录：(.+?)（mid (\d+)）/)
-          version = m ? `${m[1]}（UID ${m[2]}）` : detail
+          const account = it.account && typeof it.account === 'object' ? it.account : null
+          version = account?.mid ? `${account.name}（UID ${account.mid}）` : detail
           summary = '登录凭据校验有效，仅当前 Windows 用户可读。'
         } else {
           version = '尚未登录'
           summary = '尚未连接大鲸鱼 B 站账号，请前往【账号与主人】扫码登录。'
           action = 'goto_login'
         }
-      } else if (rawName.includes('限流')) {
+      } else if (itemKey === 'rate') {
         key = 'rate'
         name = 'B 站接口限流保护'
         version = it.ok ? '正常' : '熔断冷却中'
-      } else if (rawName.includes('请求保护')) {
+      } else if (itemKey === 'traffic') {
         key = 'traffic'
         name = '全局防风控保护'
         pause = it.pause
@@ -772,10 +772,10 @@ export function createApiHandlers({
       if (!Array.isArray(parsed?.items)) throw new Error('缺少检测项')
       let selfNow = null
       try {
-        const ck = (parsed.items ?? []).find(it => it.name === 'B站 cookie')
-        const m = ck?.ok === true && String(ck.detail ?? '').match(/^已登录：(.+?)（mid (\d+)）$/)
-        if (m && probedCredentials && fs.readFileSync(credFile, 'utf8') === probedCredentials) {
-          const account = { mid: m[2], name: m[1] }
+        const ck = (parsed.items ?? []).find(it => it.key === 'bili-login')
+        const acct = ck?.ok === true && ck.account && typeof ck.account === 'object' ? ck.account : null
+        if (acct?.mid && probedCredentials && fs.readFileSync(credFile, 'utf8') === probedCredentials) {
+          const account = { mid: String(acct.mid), name: String(acct.name ?? '') }
           const cur = readConfig()
           if (String(cur.self?.mid ?? '') !== account.mid || String(cur.self?.name ?? '') !== account.name) {
             writeConfig({ ...cur, self: account })
@@ -939,7 +939,7 @@ export function createApiHandlers({
         sessionRotateDays: cfg.sessionRotateDays,
       },
     }
-    const exportsDir = path.join(whaleHome, 'exports')
+    const exportsDir = dataPathsFor(whaleHome, { cfgFile }).exportsDir
     const filePath = path.join(exportsDir, filename)
     fs.mkdirSync(exportsDir, { recursive: true })
     const serialized = JSON.stringify(payload, null, 2) + '\n'
@@ -984,7 +984,7 @@ export function createApiHandlers({
       case 'export': {
         result = store.export()
         const now = new Date()
-        const exportsDir = path.join(whaleHome, 'exports')
+        const exportsDir = dataPathsFor(whaleHome, { cfgFile }).exportsDir
         const filename = `antigravity-whale-memory-${fileTimestamp(now)}.json`
         const filePath = path.join(exportsDir, filename)
         fs.mkdirSync(exportsDir, { recursive: true })
