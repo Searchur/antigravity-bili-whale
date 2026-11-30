@@ -7,8 +7,8 @@
 | 名称 | 用途 | 许可 / 说明 |
 | --- | --- | --- |
 | **dsh-bili-whale** | 上游原始 B 站鲸鱼核心、状态机、行为规范与工具链 | MIT |
-| **@modelcontextprotocol/ext-apps** | MCP Apps前端SDK | MIT及Apache-2.0，详见随产品发布的许可文本 |
-| **@modelcontextprotocol/sdk** | MCP协议基础能力 | MIT |
+| **@modelcontextprotocol/ext-apps** | MCP Apps 前端 SDK | MIT 及 Apache-2.0，详见随产品发布的许可文本 |
+| **@modelcontextprotocol/sdk** | MCP 协议基础能力 | MIT |
 | **zod** | 前端协议数据校验 | MIT |
 | **zod-to-json-schema** | 数据校验架构转换 | ISC |
 | **qrcode (Kazuhiko Arase)** | `src/vendor/qrcode/qrcode.mjs` 内置零依赖二维码生成器 | MIT（见 `src/vendor/qrcode/LICENSE`） |

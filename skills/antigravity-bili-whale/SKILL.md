@@ -9,7 +9,7 @@ description: 哔哩哔哩大鲸鱼（antigravity-bili-whale）操作指南与行
 
 ## 首选调用方式：插件内置 MCP 工具
 
-在Antigravity中优先使用插件提供的MCP工具。
+在 Antigravity 中优先使用插件提供的 MCP 工具。
 
 | MCP 工具 | 对应能力 |
 | --- | --- |
@@ -17,7 +17,7 @@ description: 哔哩哔哩大鲸鱼（antigravity-bili-whale）操作指南与行
 | `bili_write` | 全部外发写操作（强制先 `--dry` 后 `--go` 与安全审核）：公开互动（`comment` / `comment-del` / `dynamic` / `dynamic-image` / `like` / `fav` / `follow`）与私信（`dm` / `dm-batch`，须带本任务的 `--account` 大鲸鱼 UID 和 `--to` 收信人 UID，单条 ≤300 字符；后台守护负责私信监听） |
 
 - `bili_read` 在 `debrief` / `watch-video` 抽帧完成后会自动附带画面图供直接看图；需单独查看 `cache/shots/` 缓存图时请调用 `bili_read read-shot`。
-- 可在 Antigravity 左侧栏点击 **【哔哩哔哩大鲸鱼】** 打开独立全页控制台（大鲸鱼与主人、人设与作息、模型选择、视频观看设置、分享与监听、动态与记忆、环境与依赖、关于与更新）。
+- 可在 Antigravity 左侧栏点击 **【哔哩哔哩大鲸鱼】** 打开独立全页控制台（账号与主人、人设与作息、模型与配额、视频观看、互动与安全、动态与记忆、环境与依赖、关于与更新）。
 
 ## 行为规范与安全铁律
 

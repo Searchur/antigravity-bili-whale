@@ -72,15 +72,15 @@ export function wakePrompt(st, personaText, maxVideos = 5, shareVia = 'comment',
       ? (shareVia === 'comment'
         ? '允许主动分享给主人，通道 share.via = comment：看到值得推荐的视频时，允许直接在该视频评论区发顶层评论并 @ 主人分享（使用 bili_write comment --share，正文明确 @ 主人昵称，不要发私信）。'
         : `允许主动分享给主人，通道 share.via = dm：使用 bili_write dm --account ${cfg.self?.mid} --to ${cfg.owner?.mid}，带 --share、视频链接及 --target <BV号>。`)
-      : '当前未开启「主动分享给主人」：本轮只看片与沉淀记忆，不要主动向主人分享视频。',
+      : '当前未开启【主动分享给主人】：本轮只看片与沉淀记忆，不要主动向主人分享视频。',
     autoCommentEnabled
       ? `允许看完视频后自主在评论区发表评论（不 @ 主人）：由你自己判断，遇到真有想法想表达的视频可以直接在该视频下发普通顶层评论（使用 bili_write comment --auto，不带 --share、不强制 @ 主人，先 --dry 再 --go；每日上限 ${autoCommentDailyMax} 条，同一视频 7 天内不重复评；没想法就不用发）。评论篇幅长短完全由你自己判断，短评或长评均可（单条不超过 B 站 1000 字符上限），不刻意压短也不硬凑字数。`
       : (shareEnabled && shareVia === 'comment'
-        ? '【主动评论边界】除上述在视频评论区「@ 主人」主动分享（带 --share）外，严禁在他人视频下主动发与分享主人无关的普通评论或独白。'
+        ? '【主动评论边界】除上述在视频评论区【@ 主人】主动分享（带 --share）外，严禁在他人视频下主动发与分享主人无关的普通评论或独白。'
         : '【严禁主动评论他人】绝不主动给其他人的视频发顶层评论。'),
     dynamicEnabled
       ? `允许自主发公开动态：本轮看过视频且确有公开感想时每日最多发 ${dynamicDailyMax} 条（使用 bili_write dynamic 或 dynamic-image，先 --dry 再 --go）。`
-      : '当前未开启「自主发公开动态」：本轮不要发布动态。',
+      : '当前未开启【自主发公开动态】：本轮不要发布动态。',
     '使用 debrief 保留有来源的观看记录，完成本轮后直接结束。',
   ].filter(Boolean).join('\n')
 }
@@ -417,9 +417,9 @@ function initializeScheduler(host, opts, health) {
     const cfg = readCfgNow()
     const p = cfg.persona ?? {}
     const bits = []
-    bits.push(`你是「${p.name || '大鲸鱼'}」`)
-    if (p.ownerTitle) bits.push(`称主人「${p.ownerTitle}」`)
-    if (p.selfClaim) bits.push(`自称「${p.selfClaim}」`)
+    bits.push(`你是【${p.name || '大鲸鱼'}】`)
+    if (p.ownerTitle) bits.push(`称主人【${p.ownerTitle}】`)
+    if (p.selfClaim) bits.push(`自称【${p.selfClaim}】`)
     let extra = ''
     try {
       const txt = fs.readFileSync(PERSONA_REF, 'utf8').trim()
@@ -800,7 +800,7 @@ function initializeScheduler(host, opts, health) {
               })(),
               '按以下评论区互动规则执行（优先用 MCP 工具 bili_read / bili_write）：',
               '1) 先用 `bili_read` 执行 `thread` 或 `comment-digest --hours 24` 读清楼层原话。',
-              '2) 【自主决定是否看视频】：普通评论回复或主人 @ 你时，先读清对方的提问与楼层上下文，由你自己判断是否需要先看视频内容！如果根据评论上下文就能自然回答，直接回复即可，无需强行调用 debrief；如果回答提问需要看视频内容（或粉丝明确 @ 看视频/总结），则严格按上方「@ 看视频规则」执行。',
+              '2) 【自主决定是否看视频】：普通评论回复或主人 @ 你时，先读清对方的提问与楼层上下文，由你自己判断是否需要先看视频内容！如果根据评论上下文就能自然回答，直接回复即可，无需强行调用 debrief；如果回答提问需要看视频内容（或粉丝明确 @ 看视频/总结），则严格按上方【@ 看视频规则】执行。',
               '3) 回复主人和已关注粉丝时先 --dry 再 --go，通过外发安全审核后挂在对方评论下，发完后用 thread 复核；评论和回复的篇幅长短完全由你自己判断，短评或长评均可（单条不超过 B 站 1000 字符上限）。',
               '4) 遇到引战、违法违规、涉政敏感、讨要隐私、恶意诱导或无意义刷屏 → 一律不回。',
             ].join('\n'),

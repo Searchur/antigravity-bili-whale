@@ -77,7 +77,7 @@ export function validatePluginPayload(root) {
   const mcp = JSON.parse(fs.readFileSync(path.join(root, 'mcp_config.json'), 'utf8'))
   const sidecar = JSON.parse(fs.readFileSync(path.join(root, 'sidecars/whale/sidecar.json'), 'utf8'))
   if (mcp.mcpServers?.whale?.args?.[0] !== '${PLUGIN_ROOT}/src/mcp/server.mjs' || sidecar.args?.[0] !== 'main.mjs') {
-    throw new Error('插件清单的MCP或Sidecar入口无效')
+    throw new Error('插件清单的 MCP 或后台守护（Sidecar）入口无效')
   }
   validateHostImports(root)
   return manifest

@@ -84,14 +84,14 @@ export function validateRelations(s){
  }
 }
 export function normalizeRelationProposals(s,j,input=[],{isolateInvalid=false,rejected=[]}={}){
- if(!Array.isArray(input)||input.length>16)throw Error('关联提案最多16条')
+ if(!Array.isArray(input)||input.length>16)throw Error('关联提案最多 16 条')
  const events=new Map(s.events.map(e=>[e.id,e])),memories=new Map(s.memories.map(m=>[m.id,m]))
  const rows=[],groups=new Map(),conflicts=new Set()
  const reject=(r,reason)=>rejected.push({key:typeof r?.key==='string'?r.key:null,stage:'extract-relation',code:'FORMATION_RELATION_INVALID',reason})
  for(const r of input){try{
   if(!r||typeof r!=='object')throw Error('关联提案必须是对象')
   const m=memories.get(r.memoryId),e=events.get(r.eventId),pair=r.memoryId+':'+r.eventId
-  if(typeof r.key!=='string'||!r.key||r.key.length>100)throw Error('关联提案key无效')
+  if(typeof r.key!=='string'||!r.key||r.key.length>100)throw Error('关联提案 key 无效')
   if(!m||j.memoryVersions[m.id]!==r.memoryVersion||(m.version??1)!==r.memoryVersion||!j.inputs.some(x=>x.id===r.eventId)||!relationEligible(m,e)||!RELATIONS.includes(r.relation))throw Error('关联提案越界、目标版本变化或来源无效')
   if(typeof r.quote!=='string'||!r.quote.trim()||r.quote.length>2000||!String(e.text??'').slice(0,2000).includes(r.quote))throw Error('关联提案需引用授权原话')
   const row={key:r.key,memoryId:m.id,memoryVersion:r.memoryVersion,eventId:e.id,relation:r.relation,quote:r.quote}
@@ -107,8 +107,8 @@ export function normalizeRelationProposals(s,j,input=[],{isolateInvalid=false,re
   for(const k of groupKeys){const group=groups.get(k)??new Set();group.add(entry);groups.set(k,group)}
  }catch(e){if(!isolateInvalid)throw e;reject(r,e.message)}}
  for(const group of groups.values())if(group.size>1)for(const row of group)conflicts.add(row)
- if(conflicts.size&&!isolateInvalid)throw Error('关联提案key或来源对重复，同一独立来源不能重复分类')
- for(const entry of conflicts)reject(entry.row,'关联key或来源对冲突，本组不提交')
+ if(conflicts.size&&!isolateInvalid)throw Error('关联提案 key 或来源对重复，同一独立来源不能重复分类')
+ for(const entry of conflicts)reject(entry.row,'关联 key 或来源对冲突，本组不提交')
  return rows.filter(x=>!conflicts.has(x)).map(x=>x.row)
 }
 export function commitRelationProposals(s,j,decisions=[],cfg){

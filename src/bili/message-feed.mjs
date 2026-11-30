@@ -1,5 +1,5 @@
 /**
- * B 站消息收件箱读取器：统一拉取「回复我的」「@ 我的」列表并回读楼层核实最新正文。
+ * B 站消息收件箱读取器：统一拉取【回复我的】【@ 我的】列表并回读楼层核实最新正文。
  */
 import { requestBili } from './api.mjs'
 import { biliHeaders } from './cookie.mjs'
