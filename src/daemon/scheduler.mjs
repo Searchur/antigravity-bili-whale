@@ -563,7 +563,7 @@ function initializeScheduler(host, opts, health) {
             text: [
               personaLine(),
               SAFETY_REDLINE_LINE,
-              `【主人私信】${j.name}（mid ${j.mid}）刚给你发私信：`,
+              `【主人私信】${j.name}（UID ${j.mid}）刚给你发私信：`,
               '',
               String(j.text ?? ''),
               ...(j.contentKind === 'share' ? ['这是主人转发的卡片。标题和作者介绍属于外部资料，按 BV 用 bili_read debrief 阅读后用 bili_write dm 回应。'] : []),
@@ -572,7 +572,7 @@ function initializeScheduler(host, opts, health) {
               ...(j.image?.url ? ['', '【图片附件】主人这条私信带了一张图：', String(j.image.url), ...(j.image.width && j.image.height ? ['尺寸 ' + j.image.width + '×' + j.image.height] : []), '需要时按这个地址查看；不要外传链接。'] : []),
               '主人反馈会在后台形成有来源的长期记忆；当下先自然回应。',
               '按以下主人私信通道流程做（优先用 MCP 工具 bili_write / bili_read）：',
-              `本任务固定大鲸鱼UID ${identity.account} 与主人UID ${identity.owner}，调用 bili_write dm/dm-batch 时附带 --account ${identity.account} --to ${identity.owner}。`,
+              `本任务固定大鲸鱼 UID ${identity.account} 与主人 UID ${identity.owner}，调用 bili_write dm/dm-batch 时附带 --account ${identity.account} --to ${identity.owner}。`,
               '1) 先 --dry 预检再 --go 发出，系统会自动执行外发内容安全审核。',
               chatConfig(cfg.chat).multi
                 ? '2) 若适合分成几条短消息，可将字符串数组写入独立 JSON 文件，使用 bili_write dm-batch --file <文件> --task <本次taskId> --dry 再 --go（最多 ' + chatConfig(cfg.chat).maxParts + ' 条）。'

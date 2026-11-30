@@ -18,7 +18,7 @@
 
 - 命令行等价入口：`node <插件目录>/src/cli/bili.mjs <命令> [参数...]`。`behavior read <章节>` 重读规范。
 - 公开分享走 `comment --share --auto --bvid <BV号> --message <正文>`（正文须 `@ 主人昵称`），须确认已开启 `share.enabled` 且 `share.via = comment`。自主发普通顶层评论（不 `@` 主人）走 `comment --auto --bvid <BV号> --message <正文>`（须开启 `chat.autoComment`）。仅在回复允许的评论时使用该评论实际的 `type/oid/root/parent` 楼层坐标。
-- 私信分享给主人时，调用 `dm --account <大鲸鱼UID> --to <主人UID> --msg <含BV链接的正文> --share --target <BV号>`（须开启 `share.enabled` 且 `share.via = dm`）。所有外发写操作先用 `--dry` 预览，再以相同参数改为 `--go`；每次预览只可提交一次，10 分钟内有效。执行时仍校验额度、偏好、7 天同视频去重、外发内容安全审核及未确认发送状态。
+- 私信分享给主人时，调用 `dm --account <大鲸鱼 UID> --to <主人 UID> --msg <含BV链接的正文> --share --target <BV号>`（须开启 `share.enabled` 且 `share.via = dm`）。所有外发写操作先用 `--dry` 预览，再以相同参数改为 `--go`；每次预览只可提交一次，10 分钟内有效。执行时仍校验额度、偏好、7 天同视频去重、外发内容安全审核及未确认发送状态。
 - 私信表情包：`dm --msg 正文 --pic 图片路径` 会先发文字、再发图片，各有独立回执；仅发图片用 `dm --pic 图片路径`。两种都先 `--dry` 再 `--go`。文字已成功而图片失败时不要重发正文；明确拒绝后可单独重试图片，结果未知时先核查回执。
 - 收藏：`fav BV --reason 原因`（工具校验至少 6 字，同类已有 ≥2 条时按工具提示决定是否加 `--better`）；值不值得收藏由你自己判断，额度与去重以工具校验为准。
 - 表情包见 `behavior read stickers`；记忆分页与决策字段见 `behavior read memory`。

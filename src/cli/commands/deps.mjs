@@ -214,7 +214,7 @@ const bad = items.filter((i) => !i.ok)
 if (asJson) {
   console.log(JSON.stringify({ ok: bad.length === 0, node: process.versions.node, items }, null, 2))
 } else {
-  console.log('== Antigravity B 站鲸鱼依赖体检 ==')
+  console.log('== Antigravity B 站大鲸鱼依赖体检 ==')
   for (const i of items) {
     console.log(`${i.ok ? '✓' : '✗'} ${i.name}  ${i.detail ? '— ' + i.detail : ''}`)
     if (!i.ok && i.fix) console.log(`    修：${i.fix}`)
