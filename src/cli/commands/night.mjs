@@ -19,7 +19,7 @@ const [cmd, ...args] = process.argv.slice(2)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 if (cmd === 'trigger') {
   try{
-    if(args.length!==1||!['--dry','--go'].includes(args[0]))throw Error('用法: night trigger --dry 或 night trigger --go；必须明确选择')
+    if(args.length!==1||!['--dry','--go'].includes(args[0]))throw Error('用法：node bili.mjs night trigger --dry 或 night trigger --go；必须明确选择')
     const dry=args[0]==='--dry'
     const result=await callSidecarIpc(dry?'/status':'/wake-now',dry?{file:IPC_FILE}:{method:'POST',timeoutMs:90_000,file:IPC_FILE})
     if(!result.running||result.ok===false)throw Error(result.error||'后台守护未连接')
@@ -58,4 +58,4 @@ if (cmd === 'trigger') {
       }
     }
   }
-} else { console.error('用法: night plan | clock [--test 秒] | mark | status | trigger --dry/--go'); process.exitCode = 2 }
+} else { console.error('用法：node bili.mjs night plan | clock [--test 秒] | mark | status | trigger --dry/--go'); process.exitCode = 2 }

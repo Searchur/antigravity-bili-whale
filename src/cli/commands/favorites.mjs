@@ -176,7 +176,7 @@ if (opt.check) {
 // 主流程：执行收藏并写入账本
 const bv = positional[0]
 if (!bv || !/^BV[0-9A-Za-z]{10}$/.test(bv)) {
-  console.error('用法: node bili.mjs fav <BV> --reason "…" [--dry|--go] | --list [--json] | --check <BV> | --migrate-preview | --claim-legacy all|0,2 [--dry|--go]')
+  console.error('用法：node bili.mjs fav <BV> --reason "…" [--dry|--go] | --list [--json] | --check <BV> | --migrate-preview | --claim-legacy all|0,2 [--dry|--go]')
   process.exit(2)
 }
 const reason = String(opt.reason ?? '').trim()

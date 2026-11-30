@@ -92,7 +92,7 @@ console.log(`BV=${bvid}  aid=${aid}  总评论≈${rep.data?.page?.count ?? d.st
 if (!list.length) console.log('（这一页没有评论：可能关了评论区，或页码超了）')
 for (const [i, c] of list.entries()) {
   const tag = c.tag ? `【${c.tag}】` : ''
-  console.log(`\n[${i + 1}] ${tag}♥${c.like}  ${c.user}（mid ${c.mid}）  ${c.time}  rpid=${c.rpid}`)
+  console.log(`\n[${i + 1}] ${tag}♥${c.like}  ${c.user}（UID ${c.mid}）  ${c.time}  rpid=${c.rpid}`)
   console.log(`    ${c.text}`)
   if (c.replies) console.log(`    └ 楼中楼 ${c.replies} 条`)
 }

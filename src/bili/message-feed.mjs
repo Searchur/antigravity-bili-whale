@@ -3,7 +3,7 @@
  */
 import { requestBili } from './api.mjs'
 import { biliHeaders } from './cookie.mjs'
-// B 站「回复我的」与「@ 我的」两个消息收件箱的共用读取逻辑
+// B 站【回复我的】与【@ 我的】两个消息收件箱的共用读取逻辑
 //
 // 注意：`/x/msgfeed/reply` 的 `item.title` 不总是该条新回复的完整正文
 //   （实测多条 item 的 title 是同一句，真正的正文跑到 source_content 去了）。

@@ -143,7 +143,7 @@ export function deriveActivityStatus({ savedConfig = null, draftConfig = null, s
     }
   }
 
-  // 5. 仅配额保护自动暂停（不展示冲突的「正常运行中」与「暂停主动活动」）
+  // 5. 仅配额保护自动暂停（不展示冲突的【正常运行中】与【暂停主动活动】）
   if (quotaPaused) {
     const reasonText = quota?.reason
       ? `${quota.reason.replace(/。$/, '')}。配额恢复后将自动解除，也可前往【模型与配额】调整保护阈值。`

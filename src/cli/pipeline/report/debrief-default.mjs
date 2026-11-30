@@ -60,7 +60,7 @@ export function render(report) {
       (dm.claimed ? ` ／ 接口标称 ${dm.claimed} 条（采样比约 1/${dm.sampleRatio}）` : ''))
     if (dm.spam) {
       push(`⚠️ 疑似刷屏波（归一化后单句占全片 >30%，已剔除；命中 ${dm.spam.hits} 条 / ${((dm.spam.hits / dm.count) * 100).toFixed(0)}%）：`)
-      for (const k of dm.spam.keys) push(`     ${k.count} 条  归一化: ${k.normalized.slice(0, 40)}`)
+      for (const k of dm.spam.keys) push(`     ${k.count} 条  归一化：${k.normalized.slice(0, 40)}`)
     }
     push(`覆盖 ${dm.bucketCount} 桶；剔刷屏后共 ${dm.realTotal} 条，平均 ${dm.avgReal.toFixed(1)} 条/桶`)
     push('', `--- 最热的 ${options.topN} 段（按有效条数排序；≥平均 1.5 倍标 🔥）---`)

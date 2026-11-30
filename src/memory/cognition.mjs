@@ -313,12 +313,12 @@ export function attachCognition(api,{event,account,owner,cfg}){
       }
       const episode={id:'formation:'+j.id,at:now(),sourceIds:j.inputs.map(x=>x.id),text:j.summary,visibility:'private',memoryIds:created}
       c.episodes.push(episode);c.episodes=c.episodes.slice(-100)
-      // 2026-10-30（主人要求「修好游标跳过问题」）：
+      // 2026-10-30（主人要求【修好游标跳过问题】）：
       //   旧做法 cursor=Math.max(cursor, through)，而 through 是本批最大 seq ✗
       //   → 批次从最新往回取时，中间的 seq 被整段跳过，永远不会再被归纳 ✓
       //   → 改成【显式记录已消费的 seq】，cursor 只在"从旧到新连续消费"时前进 ✓
       //   没进过任何批次的经历，seq 仍 > cursor 且不在 consumed 里 → 下一轮还会被选中 ✓
-      //   这样「多批次处理后，无经历被意外遗漏」是可验证的（见 acceptance 用例）✓
+      //   这样【多批次处理后，无经历被意外遗漏】是可验证的（见 acceptance 用例）✓
       const consumed=new Set(c.consumed??[])
       const freshCount=j.inputs.filter(x=>{
         const e=cognitionIndexes(s).byId.get(x.id)

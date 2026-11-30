@@ -25,13 +25,13 @@ for (const bv of process.argv.slice(2)) {
     const img = await fetchBiliMedia(v.pic, { kind: 'image', headers: mediaHeaders })
     await saveCoverImage(img, cover)
     console.log(`\n===== ${bv} =====`)
-    console.log(`标题: ${v.title}`)
-    console.log(`UP: ${v.owner?.name} (mid ${v.owner?.mid})   播放=${v.stat?.view} 点赞=${v.stat?.like} 弹幕=${v.stat?.danmaku} 回复=${v.stat?.reply}`)
-    console.log(`分区: ${v.tname}   时长=${v.duration}s   发布=${new Date(v.pubdate * 1000).toLocaleString('zh-CN')}`)
-    console.log(`封面: ${cover}  (${(fs.statSync(cover).size / 1024).toFixed(0)} KiB)`)
-    console.log(`简介: ${String(v.desc ?? '').slice(0, 400)}`)
+    console.log(`标题：${v.title}`)
+    console.log(`UP：${v.owner?.name}（UID ${v.owner?.mid}）   播放=${v.stat?.view} 点赞=${v.stat?.like} 弹幕=${v.stat?.danmaku} 回复=${v.stat?.reply}`)
+    console.log(`分区：${v.tname}   时长=${v.duration}s   发布=${new Date(v.pubdate * 1000).toLocaleString('zh-CN')}`)
+    console.log(`封面：${cover}  （${(fs.statSync(cover).size / 1024).toFixed(0)} KiB）`)
+    console.log(`简介：${String(v.desc ?? '').slice(0, 400)}`)
   } catch (e) {
-    console.log(`${bv}: 失败 ${e.message}`)
+    console.log(`${bv}：失败 ${e.message}`)
     process.exitCode = 1
   }
 }

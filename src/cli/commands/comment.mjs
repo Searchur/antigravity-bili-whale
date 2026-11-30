@@ -127,7 +127,7 @@ if (CHECK) {
 }
 
 if (!oid || (!bvid && !refererArg) || !message || typeof message !== 'string') {
-  console.error('用法: --oid <aid|comment_id_str> [--bvid <BV...> | --referer <url>] --message "<text>" [--type 1|11|17] [--root <rpid> --parent <rpid>] [--share | --auto] [--pic <路径>] [--dry | --go] [--check]')
+  console.error('用法：node bili.mjs comment --oid <aid|comment_id_str> [--bvid <BV...> | --referer <url>] --message "<text>" [--type 1|11|17] [--root <rpid> --parent <rpid>] [--share | --auto] [--pic <路径>] [--dry | --go] [--check]')
   process.exit(2)
 }
 if (dry && go) { console.error('必须且只能给 --dry 或 --go'); process.exit(2) }
@@ -229,8 +229,8 @@ if (!nav.ok || !nav.data?.mid || nav.data.isLogin === false) {
   console.log('  → 登录态无效或已过期，请在控制台【账号与主人】重新扫码登录')
   process.exit(4)
 }
-console.log(`  账号: ${nav.data.uname}   (UID ${nav.data.mid})`)
-console.log(`  手机绑定: ${nav.data.mobile_verified ? '是' : '否'}   硬币 ${nav.data.money}`)
+console.log(`  账号：${nav.data.uname}   （UID ${nav.data.mid}）`)
+console.log(`  手机绑定：${nav.data.mobile_verified ? '是' : '否'}   硬币 ${nav.data.money}`)
 
 if (type === '11' || type === '17') {
   try { await checkCommentTarget(type, oid, pageHeaders) }

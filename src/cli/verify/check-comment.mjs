@@ -4,7 +4,7 @@
 import {biliHeaders,loadCred} from '../../bili/cookie.mjs'
 import {verifyCommentVisibility} from '../../social/comment-visibility.mjs'
 const [rpid,oid,...args]=process.argv.slice(2)
-if(!rpid||!oid){console.error('用法: check-comment <rpid> <oid> [bvid] [--root <root>] [--type <1|11|17>]');process.exit(2)}
+if(!rpid||!oid){console.error('用法：node bili.mjs check-comment <rpid> <oid> [bvid] [--root <root>] [--type <1|11|17>]');process.exit(2)}
 const bvid=args[0]?.startsWith('BV')?args.shift():''
 const option=name=>{const i=args.indexOf('--'+name);return i<0?'':args[i+1]??''}
 const referer=bvid?`https://www.bilibili.com/video/${bvid}/`:undefined

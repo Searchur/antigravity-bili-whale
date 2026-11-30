@@ -6,4 +6,4 @@
 
 ## 硬规则
 
-发送走 `dm --account <大鲸鱼UID> --to <主人UID> --share --target <BV号>`，正文附带真实 BV 链接，先 `--dry` 再 `--go`；遵守实际分享配额、7 天同视频去重和主人已确认的排除偏好。
+发送走 `dm --account <大鲸鱼 UID> --to <主人 UID> --share --target <BV号>`，正文附带真实 BV 链接，先 `--dry` 再 `--go`；遵守实际分享配额、7 天同视频去重和主人已确认的排除偏好。

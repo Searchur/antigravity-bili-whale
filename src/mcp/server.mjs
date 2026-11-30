@@ -85,7 +85,7 @@ export function createMcpRouter({ api = createApiHandlers(), modelRunner = creat
 
         case 'resources/read': {
           const uri = String(params?.uri ?? '')
-          if (uri !== APP_URI) return fail(-32002, `未找到资源: ${uri}`)
+          if (uri !== APP_URI) return fail(-32002, `未找到资源：${uri}`)
           const text = readAppHtml(htmlPath)
           return ok({
             contents: [

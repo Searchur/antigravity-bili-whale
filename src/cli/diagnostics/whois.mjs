@@ -9,6 +9,6 @@ const nav = await biliJson('nav', { headers, noCache: true })
 const keys = nav.data?.wbi_img ?? null
 for (const mid of process.argv.slice(2)) {
   const d = await biliJson('profile', { headers, keys, noCache: true, query: { mid } })
-  if (d.code !== 0) { console.log(`mid ${mid}: code=${d.code} ${d.message}`); continue }
-  console.log(`mid ${mid}  →  昵称【${d.data.name}】  签名: ${String(d.data.sign ?? '').slice(0, 60)}`)
+  if (d.code !== 0) { console.log(`UID ${mid}：code=${d.code} ${d.message}`); continue }
+  console.log(`UID ${mid}  →  昵称【${d.data.name}】  签名：${String(d.data.sign ?? '').slice(0, 60)}`)
 }

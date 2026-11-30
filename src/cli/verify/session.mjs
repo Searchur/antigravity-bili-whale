@@ -19,12 +19,12 @@ try {
 
 const nav = await biliJson('nav', { headers: biliHeaders(cred), noCache: true })
 if (nav.code !== 0) {
-  console.error(`登录态无效: code=${nav.code} ${nav.message}（请在控制台【账号与主人】重新扫码登录）`)
+  console.error(`登录态无效：code=${nav.code} ${nav.message}（请在控制台【账号与主人】重新扫码登录）`)
   process.exit(4)
 }
 console.log('凭据有效')
-console.log(`  账号      : ${nav.data.uname}`)
-console.log(`  UID       : ${nav.data.mid}`)
-console.log(`  手机绑定  : ${nav.data.mobile_verified ? '是（发评论/动态需要）' : '否（可能无法发言）'}`)
-console.log(`  硬币      : ${nav.data.money}   等级: ${nav.data.level_info?.current_level ?? '-'}`)
-console.log(`  凭据文件  : ${CRED_PATH}`)
+console.log(`  账号：${nav.data.uname}`)
+console.log(`  UID：${nav.data.mid}`)
+console.log(`  手机绑定：${nav.data.mobile_verified ? '是（发评论/动态需要）' : '否（可能无法发言）'}`)
+console.log(`  硬币：${nav.data.money}   等级：${nav.data.level_info?.current_level ?? '-'}`)
+console.log(`  凭据文件：${CRED_PATH}`)

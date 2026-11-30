@@ -85,8 +85,8 @@ function dimsOf(b, kind) {
 const kind = kindOf(buf)
 const dims = dimsOf(buf, kind)
 console.log('=== 图片 ===')
-console.log(`  路径: ${imagePath}`)
-console.log(`  类型: ${kind}   ${(buf.length / 1024).toFixed(1)} KiB   ${dims ? `${dims.width}x${dims.height}` : '尺寸未解析'}`)
+console.log(`  路径：${imagePath}`)
+console.log(`  类型：${kind}   ${(buf.length / 1024).toFixed(1)} KiB   ${dims ? `${dims.width}x${dims.height}` : '尺寸未解析'}`)
 if (!['png', 'jpg', 'gif'].includes(kind)) {
   console.error(`\n✗ 该接口只收 jpg / png / gif，当前是 ${kind}。请转换为 PNG 后重试。`)
   process.exit(5)
@@ -118,15 +118,15 @@ if (!nav.ok || !nav.data?.mid || nav.data.isLogin === false) {
   console.error(`  登录态无效 code=${nav.code} ${nav.message}`)
   process.exit(4)
 }
-console.log(`  账号: ${nav.data.uname} (UID ${nav.data.mid})  手机绑定=${nav.data.mobile_verified ? '是' : '否'}`)
+console.log(`  账号：${nav.data.uname}（UID ${nav.data.mid}）  手机绑定=${nav.data.mobile_verified ? '是' : '否'}`)
 
 const uploadEndpoint = biliEndpoint('uploadPicture')
 const createEndpoint = biliEndpoint('dynamicCreate')
 console.log('\n=== 计划 ===')
 console.log(`  1) ${uploadEndpoint.method} ${uploadEndpoint.origin}${uploadEndpoint.path}`)
 console.log(`  2) ${createEndpoint.method} ${createEndpoint.origin}${createEndpoint.path}?wts=..&w_rid=..`)
-console.log(`     正文: ${text ? `【${redactBiliMessage(text.replace(/\n/g, ' / '), headers)}】(${text.length} 字)` : '（空）'}`)
-if (atMid) console.log(`     @节点: raw_text="@${redactBiliMessage(atName, headers)} "  type=2  biz_id=${atMid}`)
+console.log(`     正文：${text ? `【${redactBiliMessage(text.replace(/\n/g, ' / '), headers)}】（${text.length} 字）` : '（空）'}`)
+if (atMid) console.log(`     @节点：raw_text="@${redactBiliMessage(atName, headers)} "  type=2  biz_id=${atMid}`)
 
 const request = {
   channel: 'dynamic',

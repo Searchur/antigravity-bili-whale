@@ -184,7 +184,7 @@ export function createAntigravityRpc({ env = process.env, fetchImpl = globalThis
       if (!res.ok) {
         const msg = data?.message || data?.error || text.slice(0, 300) || `HTTP ${res.status}`
         const code = res.status === 404 || data?.code === 'not_found' ? 'session/not-found' : `AGY_HTTP_${res.status}`
-        throw Object.assign(new Error(`Antigravity ${method} 失败: ${msg}`), { code, status: res.status, details: data })
+        throw Object.assign(new Error(`Antigravity ${method} 失败：${msg}`), { code, status: res.status, details: data })
       }
       return data
     } finally {

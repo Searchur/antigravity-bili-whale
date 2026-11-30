@@ -12,7 +12,7 @@ const life = lifeStore()
 import {affectBrowsing,affectInterestOrder} from '../../affect/engine.mjs'
 // 选题器：照"她自己的偏好"挑今天该看什么。**只读**，不产生任何对外动作。
 //
-// 用法: node feed.mjs [--n 6] [--per 2] [--pool 30]
+// 用法：node bili.mjs feed [--n 6] [--per 2] [--pool 30]
 // 口味偏好来自控制台配置。既有观看和评论记录用于排除重复选题。
 import fs from 'node:fs'
 import { config } from '../../config/index.mjs'
@@ -208,10 +208,10 @@ const diversified=selected(),interestSelected=diversified.filter(isInterest).len
 const diagnostics={browsing,interestSelected,explorationSelected:diversified.length-interestSelected,explorationMax:pipeline.explorationMax,metadataUsed:metadataSeen.size,metadataLimit:pipeline.maxMetadata,metadataByInterest:Object.fromEntries(metadataGroups),keywords:searchKeywords.map(keyword=>({keyword,selected:diversified.filter(x=>isInterest(x)&&interestGroup(x)===keyword).length,searches:trace.filter(x=>x.keyword===keyword)})),warnings}
 if(opt.json){console.log(JSON.stringify({schema:'whale.discovery/1',items:diversified,n:N,shortfall:Math.max(0,N-diversified.length),keywords:searchKeywords,windows:pipeline.windows,diagnostics}));process.exit(0)}
 console.error('[来源] 兴趣优先；探索合计最多 '+pipeline.explorationMax+' 条')
-console.log(`偏好（来自配置）: ${prefs.join('、')}`)
-console.log(`品味回流: 收藏 ${favItems.length} 条 → 提取 ${learnedTokens.length} 个主题词`)
-console.log(`已看过/已评论过（已排除）: ${seen.size} 个 BV`)
-console.log(`候选池: ${pool.length} 条 → 去重去已看后 ${verified.length} 条\n`)
+console.log(`偏好（来自配置）：${prefs.join('、')}`)
+console.log(`品味回流：收藏 ${favItems.length} 条 → 提取 ${learnedTokens.length} 个主题词`)
+console.log(`已看过/已评论过（已排除）：${seen.size} 个 BV`)
+console.log(`候选池：${pool.length} 条 → 去重去已看后 ${verified.length} 条\n`)
 console.log('兴趣候选 '+interestSelected+' 条；探索 '+(diversified.length-interestSelected)+' 条；缺口 '+Math.max(0,N-diversified.length)+' 条')
 console.log(`今天可以看这几条（每词最多 ${PER} 条，共 ${N} 条）：`)
 const perKw = {}
