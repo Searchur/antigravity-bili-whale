@@ -11,7 +11,7 @@ const args = process.argv.slice(2)
 const modes = args.filter(x => ['--dry', '--go', '--check'].includes(x))
 const target = args[0]
 if (args.length !== 2 || modes.length !== 1 || args[1] !== modes[0] || !/^[1-9]\d*$/.test(target)) {
-  console.error('用法: node bili.mjs follow <mid> --dry|--go|--check')
+  console.error('用法：node bili.mjs follow <UID> --dry|--go|--check')
   process.exit(2)
 }
 try {

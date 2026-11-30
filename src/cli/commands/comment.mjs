@@ -127,7 +127,7 @@ if (CHECK) {
 }
 
 if (!oid || (!bvid && !refererArg) || !message || typeof message !== 'string') {
-  console.error('用法: --oid <aid|comment_id_str> [--bvid <BV...> | --referer <url>] --message "<text>" [--type 1|11|17] [--root <rpid> --parent <rpid>] [--share | --auto] [--pic <路径>] [--dry | --go] [--check]')
+  console.error('用法：node bili.mjs comment --oid <aid|comment_id_str> [--bvid <BV...> | --referer <url>] --message "<text>" [--type 1|11|17] [--root <rpid> --parent <rpid>] [--share | --auto] [--pic <路径>] [--dry | --go] [--check]')
   process.exit(2)
 }
 if (dry && go) { console.error('必须且只能给 --dry 或 --go'); process.exit(2) }

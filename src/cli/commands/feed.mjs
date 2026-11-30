@@ -12,7 +12,7 @@ const life = lifeStore()
 import {affectBrowsing,affectInterestOrder} from '../../affect/engine.mjs'
 // 选题器：照"她自己的偏好"挑今天该看什么。**只读**，不产生任何对外动作。
 //
-// 用法: node feed.mjs [--n 6] [--per 2] [--pool 30]
+// 用法：node bili.mjs feed [--n 6] [--per 2] [--pool 30]
 // 口味偏好来自控制台配置。既有观看和评论记录用于排除重复选题。
 import fs from 'node:fs'
 import { config } from '../../config/index.mjs'
