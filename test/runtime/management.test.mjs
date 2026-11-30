@@ -171,6 +171,35 @@ test('dependency probe discards an account result after credentials change durin
   assert.equal((await api.getSettings()).config.self.mid, '12')
 })
 
+test('dependency probe syncs the verified account and maps items to cards by stable key', async (t) => {
+  const { api, whaleHome, cfgFile, credFile } = fixture(t)
+  fs.writeFileSync(credFile, JSON.stringify(testCredentials))
+  fs.writeFileSync(cfgFile, JSON.stringify({ self: { mid: '12', name: 'Original' } }))
+  const items = [
+    { key: 'bili-login', name: 'B 站 cookie', ok: true, detail: '已登录：Fixture（UID 99）', account: { mid: '99', name: 'Fixture' } },
+    { key: 'ffmpeg', name: 'ffmpeg（抽帧看画面）', ok: true, detail: 'ffmpeg version 7.1-fixture\n  路径：C:\\fixture\\ffmpeg.exe' },
+    { key: 'node', name: 'Node.js', ok: true, detail: 'v24.0.0' },
+    { key: 'node-bin', name: 'node 运行时', ok: true, detail: 'C:\\fixture\\node.exe' },
+    { key: 'data-dir', name: '独立数据目录可写', ok: true, detail: whaleHome },
+    { key: 'rate', name: 'B 站限流', ok: true, detail: '正常，元信息缓存 0 条' },
+    { key: 'night', name: '生物钟', ok: true, detail: '今日机会已用 0/1' },
+    { key: 'traffic', name: '全局请求保护', ok: true, detail: '当前可请求。' },
+  ]
+  fs.writeFileSync(path.join(whaleHome, 'deps-fixture.mjs'), `console.log(${JSON.stringify(JSON.stringify({ ok: true, items }))})\n`)
+
+  const report = await api.checkDeps()
+  assert.deepEqual(report.self, { mid: '99', name: 'Fixture' })
+  assert.deepEqual((await api.getSettings()).config.self, { mid: '99', name: 'Fixture' })
+
+  // night 与 data-dir 按 key 跳过，node-bin 并入 node 卡片，其余按固定顺序输出
+  assert.deepEqual(report.cards.map(c => c.key), ['sidecar', 'node', 'ffmpeg', 'bilibili', 'rate', 'traffic'])
+  const login = report.cards.find(c => c.key === 'bilibili')
+  assert.equal(login.version, 'Fixture（UID 99）')
+  assert.equal(login.status, 'ok')
+  assert.equal(report.cards.find(c => c.key === 'node').location, 'C:\\fixture\\node.exe')
+  assert.equal(report.cards.find(c => c.key === 'ffmpeg').version, 'v7.1-fixture')
+})
+
 test('management config round-trips legacy owner watch rules and preserves verified account', async (t) => {
   const { api, cfgFile, credFile } = fixture(t)
   fs.writeFileSync(credFile, JSON.stringify(testCredentials))
