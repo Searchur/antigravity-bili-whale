@@ -15,7 +15,7 @@ const IMAGE_MIMES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'imag
 const GROUPS = [
   {
     name: 'bili_read',
-    title: 'B站只读浏览、深读看图与状态查询',
+    title: 'B 站只读浏览、深读看图与状态查询',
     description: '全部只读工具，不产生 B 站外发副作用。支持命令：选片检索（feed / discover / round / search / whois / covers）、视频深读与画面抽帧（debrief / watch-video / subtitles / comments / batch-debrief / read-shot，debrief 与 watch-video 自动附带画面图）、收件箱与复核（comment-digest / likes / thread / check-comment / check-dynamic / check-mention / recon）、记忆与状态（life / quota / night / traffic）、表情包目录（stickers，传 ["list"] 或 ["get","名称"]）以及运维规范（deps / selftest / session / behavior / config / read-prompt）。',
     commands: [
       'feed', 'discover', 'round', 'search', 'whois', 'covers',
@@ -29,8 +29,8 @@ const GROUPS = [
   },
   {
     name: 'bili_write',
-    title: 'B站外发写操作（强制 --dry/--go 与安全审核）',
-    description: '全部 B 站公开互动与私信写操作工具。支持命令：公开互动（comment / comment-del / dynamic / dynamic-image / like / fav / follow）与私信（dm / dm-batch，须附带本任务的 --account 大鲸鱼UID 与 --to 收信人UID）。所有外发写操作须先 --dry 预览再以相同参数改 --go 发送，系统自动执行外发安全审核。',
+    title: 'B 站外发写操作（强制 --dry/--go 与安全审核）',
+    description: '全部 B 站公开互动与私信写操作工具。支持命令：公开互动（comment / comment-del / dynamic / dynamic-image / like / fav / follow）与私信（dm / dm-batch，须附带本任务的 --account 大鲸鱼 UID 与 --to 收信人 UID）。所有外发写操作须先 --dry 预览再以相同参数改 --go 发送，系统自动执行外发安全审核。',
     commands: ['comment', 'comment-del', 'dynamic', 'dynamic-image', 'like', 'fav', 'follow', 'dm', 'dm-batch'],
     timeoutMs: 360_000,
   },
@@ -196,7 +196,7 @@ export function createModelToolRunner({
     if (toolName === 'bili_write' && (command === 'dm' || command === 'dm-batch')) {
       const hasUid = flag => extra.filter(value => value === flag).length === 1 && /^[1-9]\d{0,19}$/.test(extra[extra.indexOf(flag) + 1] ?? '')
       if (extra.includes('--status') || !hasUid('--account') || !hasUid('--to')) {
-        return { isError: true, content: [{ type: 'text', text: '私信操作需要本任务的 --account 大鲸鱼UID 和 --to 收信人UID。' }] }
+        return { isError: true, content: [{ type: 'text', text: '私信操作需要本任务的 --account 大鲸鱼 UID 和 --to 收信人 UID。' }] }
       }
     }
     if (toolName === 'bili_read' && command === 'night' && (extra.length !== 1 || extra[0] !== 'status')) return restricted()
@@ -236,10 +236,10 @@ export function createModelToolRunner({
     const parts = []
     if (res.stdout.trim()) parts.push(res.stdout.trim())
     if (res.stderr.trim()) parts.push('[stderr]\n' + res.stderr.trim())
-    if (!parts.length) parts.push(res.ok ? '(执行完成，无输出)' : `(命令退出码 ${res.code})`)
+    if (!parts.length) parts.push(res.ok ? '（执行完成，无输出）' : `（命令退出码 ${res.code}）`)
     let text = parts.join('\n\n')
     if (text.length > MAX_OUTPUT_CHARS) {
-      text = text.slice(0, MAX_OUTPUT_CHARS) + `\n\n...(输出已截断，总长 ${text.length} 字符)`
+      text = text.slice(0, MAX_OUTPUT_CHARS) + `\n\n...（输出已截断，总长 ${text.length} 字符）`
     }
     const content = [{ type: 'text', text }]
     if (res.ok && toolName === 'bili_read' && ['debrief', 'watch-video'].includes(command)) {

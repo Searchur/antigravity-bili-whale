@@ -186,7 +186,7 @@ if (bad) { console.error(`✗ 不能收：${bad}`); process.exit(3) }
 
 // 写操作才需要凭据（--list / --check 不需要）
 if (missingForWrite(cred).length) {
-  console.error('✗ 还没配置 B站 凭据，没法收藏')
+  console.error('✗ 还没配置 B 站凭据，没法收藏')
   console.error('  请先在控制台扫码登录。')
   process.exit(2)
 }
@@ -240,7 +240,7 @@ try {
     if (!result.rejected) throw Error(`  收藏结果未确认（HTTP ${result.status}），请先在 B 站检查收藏状态。`)
     const hints = {
       '-101': '账号未登录：登录态已失效，请在控制台重新扫码登录',
-      '-111': 'CSRF 校验失败：请在控制台【大鲸鱼与主人】重新扫码登录',
+      '-111': 'CSRF 校验失败，请在控制台【账号与主人】重新扫码登录',
       '-352': '风控拦截：等几分钟再来',
       11010: '收藏夹不存在或不属于当前账号，请重新登录并检查收藏夹',
       10031: '操作太快：退避一会儿',

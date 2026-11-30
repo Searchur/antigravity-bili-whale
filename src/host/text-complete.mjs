@@ -97,14 +97,14 @@ export function createAntigravityTextComplete({
       controller.signal.throwIfAborted()
       const chosenModel = typeof model === 'function' ? (model() || 'flash_lite') : (model || 'flash_lite')
       const fullPrompt = [
-        '【后台纯文本任务 · 严禁调用任何工具】',
+        '【后台纯文本任务：严禁调用任何工具】',
         system,
         '',
         String(prompt ?? ''),
       ].join('\n')
 
       const created = await rpc.createConversation({
-        title: `[鲸鱼后台] ${stage || codePrefix.toLowerCase()}`,
+        title: `【大鲸鱼后台】${stage || codePrefix.toLowerCase()}`,
         model: chosenModel,
         tags: ['bili-whale-worker', `worker:${codePrefix.toLowerCase()}`],
         prompt: [{ text: fullPrompt }],

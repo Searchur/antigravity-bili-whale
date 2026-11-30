@@ -30,7 +30,7 @@ for (let i = 0; i < argv.length; i += 1) {
   } else positional.push(a)
 }
 const bvid = positional.find(a => /^BV[0-9A-Za-z]{10}$/.test(a))
-if (!bvid) { console.error('用法: node subtitles.mjs <BV> [--lan ai-zh] [--print 12] [--profile auto|owner|fan] [--confirmed]'); process.exit(2) }
+if (!bvid) { console.error('用法：node bili.mjs subtitles <BV> [--lan ai-zh] [--print 12] [--profile auto|owner|fan] [--confirmed]'); process.exit(2) }
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 {
@@ -66,15 +66,15 @@ if (!durCheck.ok) {
 
 let pages
 try { pages = selectSubtitlePages(view.data, opt) } catch (error) { console.error(error.message); process.exit(2) }
-console.log(`标题: ${title}`)
-console.log(`UP: ${view.data.owner.name}   时长: ${duration}s   aid=${aid} cid=${view.data.cid}`)
+console.log(`标题：${title}`)
+console.log(`UP：${view.data.owner.name}   时长：${duration}s   aid=${aid} cid=${view.data.cid}`)
 
 const outDir = path.join(shotsPath, 'subs')
 fs.mkdirSync(outDir, { recursive: true })
 
 for (const page of pages) {
   const cid = page.cid
-  if (view.data.pages?.length > 1) console.log(`\n分 P ${page.page}: ${page.part ?? ''}（本次采样 ${pages.length}/${view.data.pages.length} 集）`)
+  if (view.data.pages?.length > 1) console.log(`\n分 P ${page.page}：${page.part ?? ''}（本次采样 ${pages.length}/${view.data.pages.length} 集）`)
   const p1 = await biliJson('subtitleTracks', { headers, query: { bvid, cid } })
   let subs = p1?.data?.subtitle?.subtitles ?? []
   let src = 'x/player/wbi/v2'
@@ -89,11 +89,11 @@ for (const page of pages) {
     if (s2.length) { subs = s2; src = 'x/v2/subtitle/web/view' }
     else console.log(`两个端点都没字幕：wbi/v2 code=${p1?.code} ai_status=${aiStatus ?? '-'}；web/view code=${p2?.code}`)
   }
-  console.log(`字幕来源: ${src}   轨道数=${subs.length}   ai_status=${aiStatus ?? '-'}（0=无AI字幕 1=有 2=生成中）`)
+  console.log(`字幕来源：${src}   轨道数=${subs.length}   ai_status=${aiStatus ?? '-'}（0=无AI字幕 1=有 2=生成中）`)
 
   const pick = pickSubtitle(subs, typeof opt.lan === 'string' ? opt.lan : undefined)
   if (!pick) { console.log('\n没有可用字幕轨道——建议结合 debrief / watch-video 抽帧查看画面字幕'); continue }
-  console.log(`选定: ${pick.lan} (${pick.lan_doc ?? ''})`)
+  console.log(`选定：${pick.lan}（${pick.lan_doc ?? ''}）`)
 
   const r = await fetchBiliMedia(pick.subtitle_url, { kind: 'subtitle', headers: mediaHeaders })
   if (!r.ok) { console.error(`下载字幕失败 HTTP ${r.status}——auth_key 分钟级过期，重跑一次即可`); process.exit(4) }
@@ -101,7 +101,7 @@ for (const page of pages) {
   let body = []
   try { body = parseJsonExact(rawText).body ?? [] } catch { console.error('字幕不是有效的 JSON。'); process.exit(5) }
   if (!body.length) { console.error('字幕 JSON 里 body 是空的'); process.exit(5) }
-  console.log(`字幕行数: ${body.length}   覆盖 ${fmt(body[0].from)} → ${fmt(body.at(-1).to ?? body.at(-1).from)}`)
+  console.log(`字幕行数：${body.length}   覆盖 ${fmt(body[0].from)} → ${fmt(body.at(-1).to ?? body.at(-1).from)}`)
 
   const safeLan = String(pick.lan || 'zh').replace(/[^a-zA-Z0-9._-]/g, '_')
   const base = path.join(outDir, `${bvid}${view.data.pages?.length > 1 ? '-P' + page.page : ''}-${safeLan}`)

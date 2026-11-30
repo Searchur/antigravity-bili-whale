@@ -5,7 +5,7 @@ import { requestBili } from '../../bili/api.mjs'
 import { biliHeaders } from '../../bili/cookie.mjs'
 // 检查动态页面中的 @ 是否解析为指向目标 UID 的真实提及节点
 //
-// 用法: node mention-check.mjs <dynId> [mid] [昵称]
+// 用法：node bili.mjs check-mention <dynId> [mid] [昵称]
 //   不给 mid/昵称时，从配置里的 owner 取 ✓
 //
 // 2026-10-21 修（外部审计 #2）：原来这里搜的是写死的字面量
@@ -15,7 +15,7 @@ import { config } from '../../config/index.mjs'
 
 const dynId = process.argv[2]
 if (!dynId) {
-  console.error('用法: node mention-check.mjs <dynId> [mid] [昵称]')
+  console.error('用法：node bili.mjs check-mention <dynId> [mid] [昵称]')
   console.error('      （不给 mid/昵称时用配置里的 owner）')
   process.exit(2)
 }

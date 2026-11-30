@@ -9,7 +9,7 @@ import { biliHeaders, loadCred } from '../../bili/cookie.mjs'
 
 const kw = process.argv[2]
 const page = Number(process.argv[3] ?? 1)
-if (!kw) { console.error('用法: node search.mjs <关键词> [页码]'); process.exit(2) }
+if (!kw) { console.error('用法：node bili.mjs search <关键词> [页码]'); process.exit(2) }
 // 2026-10-22 修（Codex 实测 #1）：页码不合法要显式报错 ✗
 //   以前 --ps 2 这种会被解析成 NaN → 请求 -400 → 但退出码还是 0 ✗
 if (!Number.isInteger(page) || page < 1) { console.error('页码必须是正整数：' + JSON.stringify(process.argv[3])); process.exit(2) }

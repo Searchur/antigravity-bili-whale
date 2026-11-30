@@ -1,5 +1,5 @@
 /**
- * profile.mjs —— 渲染器（profile）的加载与检查。
+ * 加载并校验 debrief 自定义渲染器（profile）：解析名字、导入模块、核对 render 导出与 required 字段契约。
  *
  * 位置：%USERPROFILE%\.antigravity-bili-whale\runtime\workspace\profiles\<name>.mjs（用 BW_DEBRIEF_PROFILE=<name> 选中）。
  * 契约：export function render(report) { return { lines: string[] } }

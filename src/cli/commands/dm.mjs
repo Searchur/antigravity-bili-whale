@@ -92,7 +92,7 @@ const miss = missingForWrite(cred)
 if (miss.length) {
   console.error('✗ 凭据不完整，无法发送私信：')
   for (const m of miss) console.error('   - 缺 ' + m)
-  console.error('  请在控制台【大鲸鱼与主人】重新扫码登录。')
+  console.error('  请在控制台【账号与主人】重新扫码登录。')
   process.exit(2)
 }
 if (!looksLikeJct(cred.bili_jct)) {
@@ -199,18 +199,18 @@ async function send(toMid, text, dispatch, pic) {
 if (STATUS) {
   const q = loadQ()
   const meInfo = await me()
-  console.log(`账号: ${meInfo.uname}（UID ${meInfo.mid}）`)
-  console.log(`主人对象: ${OWNER_NAME}（UID ${ONLY_TO || '未配置'}）`)
-  console.log(`今日已发主人私信: ${q.date === today() ? Number(q.count ?? 0) : 0} 条`)
+  console.log(`账号：${meInfo.uname}（UID ${meInfo.mid}）`)
+  console.log(`主人对象：${OWNER_NAME}（UID ${ONLY_TO || '未配置'}）`)
+  console.log(`今日已发主人私信：${q.date === today() ? Number(q.count ?? 0) : 0} 条`)
   if (!ONLY_TO) process.exit(0)
   const rel = await relation(ONLY_TO)
-  console.log(`互关状态: attribute=${rel.attribute} ${rel.attribute === 6 ? '（已互关，可发送）' : '（未互关，不可发送）'}`)
+  console.log(`互关状态：attribute=${rel.attribute} ${rel.attribute === 6 ? '（已互关，可发送）' : '（未互关，不可发送）'}`)
   for (const line of relationLines(rel, meInfo)) console.log(line)
   if (!rel.ok) process.exit(3)
   process.exit(0)
 }
 
-if (!MSG && !PIC_RAW) { console.error('用法: node dm.mjs --account <UID> --to <UID> --msg "…" [--pic 图片路径] --dry|--go'); process.exit(2) }
+if (!MSG && !PIC_RAW) { console.error('用法：node bili.mjs dm --account <UID> --to <UID> --msg "…" [--pic 图片路径] --dry|--go'); process.exit(2) }
 
 if (EXPLICIT_TO && EXPLICIT_TO !== OWNER && !REPLY_FAN) {
   console.error('✗ 禁止主动向非主人发送私信（仅允许回复已关注粉丝的来信，需带 --reply-fan --receipt <回执>）。')

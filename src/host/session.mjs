@@ -9,9 +9,9 @@ import { randomBytes } from 'node:crypto'
 const MAX_CLI_CONTENT_CHARS = 22_000
 
 const ROLE_TITLES = {
-  'browse-main': 'B 站鲸鱼（浏览主线）',
-  'private-main': 'B 站鲸鱼（主人私信）',
-  'public-task': 'B 站鲸鱼（评论互动）',
+  'browse-main': 'B 站大鲸鱼（浏览主线）',
+  'private-main': 'B 站大鲸鱼（主人私信）',
+  'public-task': 'B 站大鲸鱼（评论互动）',
 }
 
 function extractText(content) {
@@ -74,7 +74,7 @@ export function createAntigravitySessionController({ rpc, workDir, defaultModel 
     async create({ sessionRole, model, title, tags } = {}, signal) {
       const role = sessionRole || 'browse-main'
       const res = await rpc.createConversation({
-        title: title || ROLE_TITLES[role] || 'B站鲸鱼',
+        title: title || ROLE_TITLES[role] || ROLE_TITLES['browse-main'],
         model: model || defaultModel(),
         tags: tags ?? ['bili-whale', `role:${role}`],
       }, { signal, timeoutMs: 30_000 })
@@ -89,7 +89,7 @@ export function createAntigravitySessionController({ rpc, workDir, defaultModel 
       signal?.throwIfAborted()
       try {
         const res = await rpc.createConversation({
-          title: title || ROLE_TITLES[role] || 'B站鲸鱼',
+          title: title || ROLE_TITLES[role] || ROLE_TITLES['browse-main'],
           model: model || defaultModel(),
           tags: tags ?? ['bili-whale', `role:${role}`],
           prompt: [{ text }],
@@ -118,7 +118,7 @@ export function createAntigravitySessionController({ rpc, workDir, defaultModel 
       beforePrompt?.()
       try {
         return await rpc.sendMessage(sessionId, text, {
-          title: ROLE_TITLES[role] || 'B站鲸鱼',
+          title: ROLE_TITLES[role] || ROLE_TITLES['browse-main'],
           signal,
           timeoutMs: 30_000,
         })

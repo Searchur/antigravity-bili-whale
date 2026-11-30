@@ -13,7 +13,7 @@ for (let i = 0; i < argv.length; i += 1) {
 }
 const [AID, BVID, ROOT] = pos
 if (!AID || !ROOT) {
-  console.error('用法: node thread.mjs <oid> <BV或-> <rootRpid> [--type 1|11|17]')
+  console.error('用法：node bili.mjs thread <oid> <BV或-> <rootRpid> [--type 1|11|17]')
   process.exit(2)
 }
 const referer = BVID && /^BV[0-9A-Za-z]{10}$/.test(BVID) ? `https://www.bilibili.com/video/${BVID}/` : 'https://www.bilibili.com/'

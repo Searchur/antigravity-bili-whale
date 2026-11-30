@@ -19,7 +19,7 @@ const defaultOutDir = path.join(shotsPath, 'video')
 let parsed
 try { parsed = watchOptions(process.argv.slice(2), defaultOutDir) } catch (e) { console.error(e.message); process.exit(2) }
 const { bvid, tile: TILE } = parsed
-if (!bvid) { console.error('用法: node bili-watch.mjs <BV号> [列x行] [--every 秒] [--max-frames 帧数] [--profile auto|owner|fan] [--confirmed]'); process.exit(2) }
+if (!bvid) { console.error('用法：node bili.mjs watch-video <BV号> [列x行] [--every 秒] [--max-frames 帧数] [--profile auto|owner|fan] [--confirmed]'); process.exit(2) }
 
 const shotsBase = path.resolve(shotsPath)
 const resolvedOutDir = path.resolve(parsed.outDir || defaultOutDir)
@@ -63,8 +63,8 @@ try {
 const { cols, rows, perSheet, frameCount: N, sheetCount, times } = plan
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-console.log(`标题: ${title}`)
-console.log(`UP: ${owner}   时长: ${duration}s   cid=${cid}   按每 ${everySec}s 抽帧（共 ${N} 帧${plan.capped ? `，受上限 ${maxFrames} 帧封顶` : ''}，固定拼图 ${cols}x${rows}，共 ${sheetCount} 张图）`)
+console.log(`标题：${title}`)
+console.log(`UP：${owner}   时长：${duration}s   cid=${cid}   按每 ${everySec}s 抽帧（共 ${N} 帧${plan.capped ? `，受上限 ${maxFrames} 帧封顶` : ''}，固定拼图 ${cols}x${rows}，共 ${sheetCount} 张图）`)
 
 const p = await biliJson('playUrl', { headers, query: {
   bvid, cid, qn: 80, fnval: 1, platform: 'pc', high_quality: 1,
@@ -73,7 +73,7 @@ const source = p.code === 0 ? p.data?.durl?.[0] : null
 const url = source?.url
 if (!url) { console.error(`没拿到直链（code=${p.code} ${p.message ?? ''}）——有些视频要登录或只有 dash 流`); process.exit(4) }
 const QN = { 16: '360P', 32: '480P', 64: '720P', 80: '1080P' }
-console.log(`实际画质: ${QN[p.data.quality] ?? p.data.quality}`)
+console.log(`实际画质：${QN[p.data.quality] ?? p.data.quality}`)
 
 fs.mkdirSync(outDir, { recursive: true })
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
@@ -87,16 +87,16 @@ try {
     try {
       await segmentFrames({ ffmpeg: FFMPEG, url, times, directory: tmp, duration })
       segmented = true
-      console.log(`取帧方式: 固定间隔分段直取（首帧 ${fmt(times[0])}，步长 ${plan.effectiveStep.toFixed(1)}s，共 ${N} 帧，${cols}x${rows} 共 ${sheetCount} 张）`)
+      console.log(`取帧方式：固定间隔分段直取（首帧 ${fmt(times[0])}，步长 ${plan.effectiveStep.toFixed(1)}s，共 ${N} 帧，${cols}x${rows} 共 ${sheetCount} 张）`)
     } catch {
       console.log('分段抽帧未完成，尝试完整下载后抽帧')
     }
   }
   if (!segmented) {
     const result = await downloadVideo(source, mp4, { headers: biliHeaders() })
-    console.log('已下载临时视频: ' + (result.size / 1024 / 1024).toFixed(2) + ' MB（抽帧后自动清理）')
-    console.log(`取帧方式: 固定间隔抽帧（首帧 ${fmt(times[0])}，步长 ${plan.effectiveStep.toFixed(1)}s，共 ${N} 帧，${cols}x${rows} 共 ${sheetCount} 张）`)
-    console.log(`时间点  : ${times.map((t, i) => `${i + 1}=${fmt(t)}`).join('  ')}`)
+    console.log('已下载临时视频：' + (result.size / 1024 / 1024).toFixed(2) + ' MB（抽帧后自动清理）')
+    console.log(`取帧方式：固定间隔抽帧（首帧 ${fmt(times[0])}，步长 ${plan.effectiveStep.toFixed(1)}s，共 ${N} 帧，${cols}x${rows} 共 ${sheetCount} 张）`)
+    console.log(`时间点  ：${times.map((t, i) => `${i + 1}=${fmt(t)}`).join('  ')}`)
     times.forEach((t, i) => {
       execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-ss', t.toFixed(2),
         '-protocol_whitelist', 'file', '-format_whitelist', VIDEO_DEMUXERS, '-i', mp4,
