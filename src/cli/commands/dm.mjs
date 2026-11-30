@@ -92,7 +92,7 @@ const miss = missingForWrite(cred)
 if (miss.length) {
   console.error('✗ 凭据不完整，无法发送私信：')
   for (const m of miss) console.error('   - 缺 ' + m)
-  console.error('  请在控制台【大鲸鱼与主人】重新扫码登录。')
+  console.error('  请在控制台【账号与主人】重新扫码登录。')
   process.exit(2)
 }
 if (!looksLikeJct(cred.bili_jct)) {

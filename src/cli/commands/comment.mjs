@@ -163,7 +163,7 @@ try {
   cred = loadCred()
   const miss = missingForWrite(cred)
   if (miss.length) {
-    console.error('✗ 凭据不完整：缺少 ' + miss.join('、') + '，请在控制台【大鲸鱼与主人】重新扫码登录。')
+    console.error('✗ 凭据不完整：缺少 ' + miss.join('、') + '，请在控制台【账号与主人】重新扫码登录。')
     process.exit(3)
   }
 } catch (e) {
@@ -226,7 +226,7 @@ const nav = await requestBili('nav', { headers, noCache: true })
 console.log('=== 登录态校验（只读） ===')
 if (!nav.ok || !nav.data?.mid || nav.data.isLogin === false) {
   console.log(`  nav code=${nav.code} message=${nav.message}`)
-  console.log('  → 登录态无效或已过期，请在控制台【大鲸鱼与主人】重新扫码登录')
+  console.log('  → 登录态无效或已过期，请在控制台【账号与主人】重新扫码登录')
   process.exit(4)
 }
 console.log(`  账号: ${nav.data.uname}   (UID ${nav.data.mid})`)

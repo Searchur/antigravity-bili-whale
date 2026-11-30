@@ -38,8 +38,8 @@ try {
   current = config()
   lifeConfig(current.life)
   line(OK, '配置文件', configPath)
-  line(current.self?.mid ? OK : NO, 'B 站账号', current.self?.mid ?? '请在左侧栏【哔哩哔哩大鲸鱼】→【大鲸鱼与主人】扫码登录')
-  line(current.owner?.mid ? OK : NO, '主人 UID', current.owner?.mid ?? '请在左侧栏【哔哩哔哩大鲸鱼】→【大鲸鱼与主人】填写主人 UID')
+  line(current.self?.mid ? OK : NO, 'B 站账号', current.self?.mid ?? '请在左侧栏【哔哩哔哩大鲸鱼】→【账号与主人】扫码登录')
+  line(current.owner?.mid ? OK : NO, '主人 UID', current.owner?.mid ?? '请在左侧栏【哔哩哔哩大鲸鱼】→【账号与主人】填写主人 UID')
   line(OK, '内置模型配置', `前台 ${current.models?.main ?? 'flash'}，后台 Worker ${current.models?.worker ?? 'flash_lite'}`)
 } catch {
   line(NO, '配置文件', configPath + '（缺失或不合法，请先在左侧栏【哔哩哔哩大鲸鱼】保存一次配置）')
