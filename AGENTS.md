@@ -16,7 +16,7 @@ Antigravity 宿主按固定路径发现插件组件，以下顶层位置不可�
 
 - **扩展名与命名**：`src/`、`web/`、`scripts/`、`sidecars/`、`test/` 下所有模块统一使用 **`.mjs`** 与小写 **`kebab-case`**，禁止 `.js` / `.cjs`、目录内冗余前缀与遗留的 `DSH_HOME` / `dshPath` / `dshHome` 命名。
 - **顶层白名单**：禁止在仓库根目录随意新增未登记的文件或目录；文档放 `docs/`，开发脚本放 `scripts/`，前端源码放 `web/`（视图放 `web/views/`），运行源码放 `src/<domain>/`。
-- **单向无环分层**：严格遵守 [`docs/architecture.md`](docs/architecture.md) 定义的 16 层依赖白名单（`ALLOWED_LAYER_DEPS`），禁止任何文件级或领域层循环依赖。
+- **单向无环分层**：严格遵守 [`docs/architecture.md`](docs/architecture.md) 定义的 16 个领域依赖白名单（`ALLOWED_LAYER_DEPS`），禁止任何文件级或领域层循环依赖。
   - `src/shared/` 与 `src/vendor/` 严禁引入 `node:*` 模块。
   - `web/` 仅允许引用同目录、`@modelcontextprotocol/ext-apps` 与 `src/shared/`，严禁引用 `node:*` 或后端业务模块。
   - `src/` 与 `sidecars/` 保持零外部 npm 运行时依赖。

@@ -227,7 +227,7 @@ function findCycles(graph) {
   function dfs(node, stack) {
     if (visiting.has(node)) {
       const idx = stack.indexOf(node)
-      cycles.push(stack.slice(idx).concat(node).join(' -> '))
+      cycles.push(stack.slice(idx).concat(node).join(' → '))
       return
     }
     if (visited.has(node)) return
@@ -285,7 +285,7 @@ function checkMarkdownFile(rel, rootDir, errors) {
       const level = heading[1].length
       if (level === 1) h1Count++
       if (prevLevel > 0 && level > prevLevel + 1) {
-        errors.push(`Markdown 标题跳级（H${prevLevel} -> H${level}）：${rel}:${idx + 1}`)
+        errors.push(`Markdown 标题跳级（H${prevLevel} → H${level}）：${rel}:${idx + 1}`)
       }
       prevLevel = level
     }
@@ -299,7 +299,7 @@ function checkMarkdownFile(rel, rootDir, errors) {
       if (!filePart) continue
       const resolved = path.resolve(path.dirname(full), decodeURIComponent(filePart))
       if (!fs.existsSync(resolved)) {
-        errors.push(`Markdown 存在断链：${rel}:${idx + 1} -> ${target}`)
+        errors.push(`Markdown 存在断链：${rel}:${idx + 1} → ${target}`)
       }
     }
   }
@@ -318,8 +318,10 @@ export function checkStructure({
 } = {}) {
   const errors = []
 
-  // 1. 顶层白名单检查
+  // 1. 顶层白名单检查（跳过本地 IDE 目录，并兼容 worktree 下 .git 为文件的情形）
   for (const ent of fs.readdirSync(rootDir, { withFileTypes: true })) {
+    if (ent.name === '.idea' || ent.name === '.vscode') continue
+    if (ent.name === '.git') continue
     if (ent.isDirectory()) {
       if (!ALLOWED_ROOT_DIRS.has(ent.name)) {
         errors.push(`根目录存在未登记目录：${ent.name}/`)
@@ -411,6 +413,9 @@ export function checkStructure({
     if (/\b(?:module\.exports|exports\.|__dirname|__filename)\b/.test(codeOnly)) {
       errors.push(`违反纯 ESM 规范，禁止使用 CommonJS 标识：${rel}`)
     }
+    if (/\bcreateRequire\b/.test(codeOnly) || /\brequire\s*\(/.test(codeOnly)) {
+      errors.push(`违反纯 ESM 规范，禁止使用 createRequire 或 require() 动态加载（Node 内置模块请改用 process.getBuiltinModule）：${rel}`)
+    }
     for (const { name, re } of UNSUPPORTED_ES2026_PATTERNS) {
       if (re.test(codeOnly)) {
         errors.push(`当前 Node 24 (V8 13.6) 尚未实装 ES2026 API（${name}）：${rel}`)
@@ -482,53 +487,53 @@ export function checkStructure({
       if (spec.startsWith('./') || spec.startsWith('../')) {
         const target = path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec))
         if (target.startsWith('..')) {
-          errors.push(`相对导入越出仓库根目录：${rel} -> ${spec}`)
+          errors.push(`相对导入越出仓库根目录：${rel} → ${spec}`)
           continue
         }
         if (!fs.existsSync(path.join(rootDir, target))) {
-          errors.push(`导入目标文件不存在：${rel} -> ${spec}（解析为 ${target}）`)
+          errors.push(`导入目标文件不存在：${rel} → ${spec}（解析为 ${target}）`)
           continue
         }
         deps.push(target)
 
         if (top === 'web') {
           if (!target.startsWith('web/') && !target.startsWith('src/shared/')) {
-            errors.push(`前端目录 web/ 仅允许引用 web/ 或 src/shared/，禁止引用后端模块：${rel} -> ${target}`)
+            errors.push(`前端目录 web/ 仅允许引用 web/ 或 src/shared/，禁止引用后端模块：${rel} → ${target}`)
           }
         } else if (top === 'src') {
           if (!target.startsWith('src/')) {
-            errors.push(`src/ 内部模块禁止反向引用非 src/ 路径：${rel} -> ${target}`)
+            errors.push(`src/ 内部模块禁止反向引用非 src/ 路径：${rel} → ${target}`)
           } else {
             const toDomain = target.split('/')[1]
             if (fromDomain !== toDomain) {
               layerGraph.get(fromDomain)?.add(toDomain)
               const allowed = ALLOWED_LAYER_DEPS[fromDomain] ?? []
               if (!allowed.includes(toDomain)) {
-                errors.push(`违反单向分层依赖规则：src/${fromDomain} 不允许依赖 src/${toDomain}（${rel} -> ${target}）`)
+                errors.push(`违反单向分层依赖规则：src/${fromDomain} 不允许依赖 src/${toDomain}（${rel} → ${target}）`)
               }
             }
           }
         }
       } else if (isBuiltin(spec)) {
         if (!spec.startsWith('node:')) {
-          errors.push(`Node 内置模块必须使用 node: 协议前缀：${rel} -> ${spec}`)
+          errors.push(`Node 内置模块必须使用 node: 协议前缀：${rel} → ${spec}`)
         }
         if (top === 'web') {
-          errors.push(`前端目录 web/ 禁止引入 Node 内置模块：${rel} -> ${spec}`)
+          errors.push(`前端目录 web/ 禁止引入 Node 内置模块：${rel} → ${spec}`)
         } else if (fromDomain === 'shared' || fromDomain === 'vendor') {
-          errors.push(`纯共享/第三方层 src/${fromDomain}/ 禁止引入 Node 内置模块：${rel} -> ${spec}`)
+          errors.push(`纯共享/第三方层 src/${fromDomain}/ 禁止引入 Node 内置模块：${rel} → ${spec}`)
         }
       } else {
         if (top === 'web') {
           if (!ALLOWED_WEB_PACKAGES.has(spec)) {
-            errors.push(`前端目录 web/ 引入了未登记依赖包：${rel} -> ${spec}`)
+            errors.push(`前端目录 web/ 引入了未登记依赖包：${rel} → ${spec}`)
           }
         } else if (top === 'scripts') {
           if (!ALLOWED_SCRIPT_PACKAGES.has(spec)) {
-            errors.push(`构建脚本 scripts/ 引入了未登记依赖包：${rel} -> ${spec}`)
+            errors.push(`构建脚本 scripts/ 引入了未登记依赖包：${rel} → ${spec}`)
           }
         } else {
-          errors.push(`零运行时依赖约束被破坏，禁止引入外部包：${rel} -> ${spec}`)
+          errors.push(`零运行时依赖约束被破坏，禁止引入外部包：${rel} → ${spec}`)
         }
       }
     }

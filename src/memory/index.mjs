@@ -4,9 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { createRequire } from 'node:module'
 import { renameWithRetry } from '../core/atomic-json.mjs'
-const require=createRequire(import.meta.url)
 // 中文二元组用于词法召回，不作为语义向量嵌入。
 export function terms(text) {
   const out=String(text).toLowerCase().match(/[a-z0-9_]+/g)??[]
@@ -14,7 +12,7 @@ export function terms(text) {
   return [...new Set(out)].slice(0,2000)
 }
 export function rebuildIndex(dir,state) {
-  const {DatabaseSync}=require('node:sqlite'),tmp=path.join(dir,`search.build.${crypto.randomUUID()}.sqlite`),file=path.join(dir,'search.sqlite')
+  const {DatabaseSync}=process.getBuiltinModule('node:sqlite'),tmp=path.join(dir,`search.build.${crypto.randomUUID()}.sqlite`),file=path.join(dir,'search.sqlite')
   const db=new DatabaseSync(tmp)
   try {
     try {
@@ -31,6 +29,6 @@ export function rebuildIndex(dir,state) {
 }
 export function indexCandidates(dir,query) {
   const tokens=terms(query).slice(0,64);if(!tokens.length)return []
-  const {DatabaseSync}=require('node:sqlite'),db=new DatabaseSync(path.join(dir,'search.sqlite'),{readOnly:true})
+  const {DatabaseSync}=process.getBuiltinModule('node:sqlite'),db=new DatabaseSync(path.join(dir,'search.sqlite'),{readOnly:true})
   try{return db.prepare('SELECT id FROM entries WHERE entries MATCH ? ORDER BY rank LIMIT 200').all(tokens.map(x=>'"'+x.replaceAll('"','""')+'"').join(' OR ')).map(r=>r.id)}finally{db.close()}
 }

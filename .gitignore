@@ -3,6 +3,8 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
 # Never commit runtime user data, credentials, diaries, or downloaded binaries
 bin/
 data/

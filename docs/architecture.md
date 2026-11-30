@@ -16,7 +16,7 @@
 | `behavior/` | 运行态业务资产 | 各场景行为规范章节（`index.md` + 10 个小写 `kebab-case` 章节，控制台可直达） | 是 |
 | `stickers/` | 运行态业务资产 | 内置 42 张表情包纯静态资产（`index.json` + `small/`） | 是 |
 | `dist/` | 运行态构建产物 | 预打包单文件控制台前端产物（`dist/app.html`，零运行时依赖） | 是 |
-| `docs/` | 运行态文档 | 架构、用户数据、状态契约、流水线说明、[B 站接口规范](bilibili-api.md)与配置样例 | 是 |
+| `docs/` | 运行态文档 | 架构、用户数据、状态契约、流水线说明、[B 站接口规范](bilibili-api.md) 与配置样例 | 是 |
 | `src/` | 运行态核心源码 | 16 个单向无环领域子目录，全部统一 `.mjs`，零外部 npm 运行依赖 | 是 |
 | `web/` | 开发态前端源码 | 左侧栏全页控制台源码（入口 `main.mjs`/`bridge.mjs` + `views/` 视图模块，打包输出至 `dist/app.html`） | 否 |
 | `scripts/` | 开发态工具脚本 | 前端构建、结构与语法/Markdown 守卫、运行清单同步、本地部署与发布打包脚本 | 否 |
@@ -84,8 +84,8 @@ flowchart BT
     daemon --> social & life & memory & affect & bili & host
     console --> daemon & social & life & media & bili & plugin & host
     mcp --> console & memory & core
-    cli --> daemon & social & life & media & bili & host
-    sidecars --> daemon & host
+    cli --> daemon & social & life & media & bili & affect & host
+    sidecars --> daemon & host & core
     web --> shared
 ```
 
