@@ -34,7 +34,7 @@ export async function saveCoverImage(response, target) {
   let bytes = 0
   for await (const chunk of response.body) {
     bytes += chunk.length
-    if (bytes > limit) throw Error('封面超过16MiB')
+    if (bytes > limit) throw Error('封面超过 16MiB')
     chunks.push(chunk)
   }
   const data = Buffer.concat(chunks, bytes)

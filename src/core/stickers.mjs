@@ -50,7 +50,7 @@ export function listStickers({ root = resolveStickerRoot(), offset = 0 } = {}) {
 
 export function getSticker(id, { root = resolveStickerRoot() } = {}) {
   const matches = catalog(root).filter(x => x.id === id || x.name === id || x.mood === id)
-  if (matches.length !== 1) throw Error(matches.length ? '表情名称有歧义，请使用ID' : '表情包不存在')
+  if (matches.length !== 1) throw Error(matches.length ? '表情名称有歧义，请使用 ID' : '表情包不存在')
   const row = matches[0]
   const file = path.resolve(root, row.file)
   const relative = path.relative(path.resolve(root), file)

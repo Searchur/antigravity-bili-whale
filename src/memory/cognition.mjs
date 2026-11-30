@@ -238,7 +238,7 @@ export function attachCognition(api,{event,account,owner,cfg}){
       if(unique(candidates.map(c=>c.key)).length!==candidates.length)throw Error('候选 key 重复')
       if(Buffer.byteLength(JSON.stringify({events:j.inputs.map(r=>evidenceView(cognitionIndexes(s).byId.get(r.id))),candidates,relations,summary:output.summary??''}))>32768)throw Error('复核输入超过 32KiB，请缩减候选及原文引用')
       j.inputCandidates=output.candidates.length;j.candidates=candidates;j.rejectedAtExtract=rejected;j.rejectedRelations=rejectedRelations;j.relations=relations;j.summary=typeof output.summary==='string'?output.summary.slice(0,2000):''
-      if(Buffer.byteLength(JSON.stringify(relationReviewInput(s,j)))>32768)throw Error('复核输入超过32KiB，请缩减候选及关联')
+      if(Buffer.byteLength(JSON.stringify(relationReviewInput(s,j)))>32768)throw Error('复核输入超过 32KiB，请缩减候选及关联')
       j.stage='review_pending';j.tokenHash=null;j.expiresAt=now()+cfg.learningLeaseSec*1000
       return {jobId:j.id,status:'review_pending',candidates:candidates.length}
     })},

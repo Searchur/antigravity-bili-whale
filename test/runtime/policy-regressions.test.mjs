@@ -87,7 +87,7 @@ test('MCP model & app tools enforce read-only traffic/config and reject retired 
 
 test('Q1 chat.followup works decoupled from autonomy/share/quiet-hours and never sends unsolicited idle DMs', async t => {
   const { dir } = fixture(t)
-  const baseAt = Date.parse('2026-11-26T02:00:00+08:00') // 02:00 (previously blocked by quiet hours!)
+  const baseAt = Date.parse('2026-11-26T02:00:00+08:00') // 02:00（此前会被作息静默时段拦截！）
   let clock = baseAt
   const cfg = {
     self: { mid: '100', name: '大鲸鱼' },
@@ -153,7 +153,7 @@ test('Q1 chat.followup works decoupled from autonomy/share/quiet-hours and never
 
   const tickRes = await worker.tick()
   assert.equal(tickRes.status, 'sent')
-  assert.equal(sentCalls.length, 2) // --dry then --go
+  assert.equal(sentCalls.length, 2) // 先 --dry 再 --go
   assert.ok(sentCalls[0].includes('--dry'))
   assert.ok(sentCalls[1].includes('--go'))
   assert.ok(sentCalls[1].includes('--affect-plan'))
