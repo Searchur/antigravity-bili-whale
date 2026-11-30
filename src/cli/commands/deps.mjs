@@ -14,10 +14,11 @@ import { apiState, requestBili } from '../../bili/api.mjs'
 const asJson = process.argv.includes('--json')
 const items = []
 
-// 1. B站 cookie
+// 1. B 站登录
 let credOk = false, credNote = ''
 let loginPaused = false
 let probedHeaders
+let loginAccount = null
 try {
   const c = loadCred()
   const miss = ['sessdata', 'bili_jct'].filter((k) => !c[k])
@@ -26,25 +27,31 @@ try {
     probedHeaders = biliHeaders(c)
     const nav = await requestBili('nav', { headers: probedHeaders, noCache: true })
     credOk = nav.ok && !!nav.data?.isLogin
-    credNote = credOk
-      ? `已登录：${nav.data.uname}（mid ${nav.data.mid}）`
-      : `cookie 无效：code=${nav.code} ${nav.message ?? ''} —— 请在左侧栏【哔哩哔哩大鲸鱼】重新扫码登录`
+    if (credOk) {
+      loginAccount = { mid: String(nav.data.mid ?? ''), name: String(nav.data.uname ?? '') }
+      credNote = `已登录：${loginAccount.name}（UID ${loginAccount.mid}）`
+    } else {
+      credNote = `cookie 无效：code=${nav.code} ${nav.message ?? ''} —— 请在左侧栏【哔哩哔哩大鲸鱼】重新扫码登录`
+    }
   }
 } catch (e) {
   loginPaused = e.code === 'BILI_TRAFFIC_PAUSED'
   credNote = `尚未登录或无法验证凭据：${e.message}`
 }
 const loginCheck = {
-  name: 'B站 cookie',
+  key: 'bili-login',
+  name: 'B 站 cookie',
   ok: credOk,
   detail: credNote,
-  fix: '在左侧栏【哔哩哔哩大鲸鱼】→【大鲸鱼与主人】扫码登录；若处于请求保护暂停请先等待恢复。',
+  ...(loginAccount && { account: loginAccount }),
+  fix: '在左侧栏【哔哩哔哩大鲸鱼】→【账号与主人】扫码登录；若处于请求保护暂停请先等待恢复。',
 }
 items.push(loginCheck)
 
 // 2. ffmpeg
 const ff = ffmpegInfo()
 items.push({
+  key: 'ffmpeg',
   name: 'ffmpeg（抽帧看画面）',
   ok: ff.ok,
   detail: ff.ok ? `${ff.version}\n  路径：${ff.path}` : (ff.path ? `找到了但跑不起来：${ff.version ?? ff.error}` : '未安装（视频抽帧必需，未安装时无法查看视频画面）'),
@@ -54,6 +61,7 @@ items.push({
 // 3. Node.js
 const [major] = process.versions.node.split('.').map(Number)
 items.push({
+  key: 'node',
   name: 'Node.js',
   ok: major >= 24,
   detail: `v${process.versions.node}`,
@@ -65,13 +73,14 @@ try {
   const { NODE_EXE, isRealNode } = await import('../../core/node-binary.mjs')
   const real = isRealNode()
   items.push({
+    key: 'node-bin',
     name: 'node 运行时',
     ok: real,
     detail: real ? NODE_EXE : ('无效运行时：' + NODE_EXE),
     fix: '安装 Node.js 或设置环境变量 BILI_WHALE_NODE 指向 node.exe',
   })
 } catch (e) {
-  items.push({ name: 'node 运行时', ok: false, detail: '检查失败：' + String(e?.message ?? e).slice(0, 80), fix: '设置 BILI_WHALE_NODE' })
+  items.push({ key: 'node-bin', name: 'node 运行时', ok: false, detail: '检查失败：' + String(e?.message ?? e).slice(0, 80), fix: '设置 BILI_WHALE_NODE' })
 }
 
 // 5. 独立数据目录可写
@@ -83,13 +92,14 @@ try {
   fs.unlinkSync(probe)
   dirOk = true
 } catch {}
-items.push({ name: '独立数据目录可写', ok: dirOk, detail: WHALE_HOME, fix: '检查目录写入权限' })
+items.push({ key: 'data-dir', name: '独立数据目录可写', ok: dirOk, detail: WHALE_HOME, fix: '检查目录写入权限' })
 
-// 6. B站 限流
+// 6. B 站限流
 try {
   const st = apiState()
   items.push({
-    name: 'B站 限流',
+    key: 'rate',
+    name: 'B 站限流',
     ok: !st.banned,
     detail: st.banned
       ? `熔断中，约 ${st.banMinutesLeft} 分钟后恢复（原因 ${st.banWhy ?? '-'}）；缓存里 ${st.cacheEntries} 条可撑`
@@ -107,7 +117,7 @@ try {
   const windows = Array.isArray(night.windows) ? night.windows : []
   const maxW = Number(night.maxWakesPerDay ?? 1) || 1
   if (!windows.length) {
-    items.push({ name: '生物钟', ok: false, detail: '配置里没有任何作息窗口 → 永远不醒', fix: '在【哔哩哔哩大鲸鱼】→【人设与作息】至少添加一个窗口' })
+    items.push({ key: 'night', name: '生物钟', ok: false, detail: '配置里没有任何作息窗口 → 永远不醒', fix: '在【哔哩哔哩大鲸鱼】→【人设与作息】至少添加一个窗口' })
   } else {
     let st = null
     try { st = JSON.parse(fs.readFileSync(statePath, 'utf8')) } catch {}
@@ -151,12 +161,12 @@ try {
     } else if (action === 'skip') {
       detail = `这趟是【不看】，今日机会已用 ${woke}/${maxW}（${st.window ?? ''}）`
     } else {
-      detail = `状态 ${action || '(空)'}，今日机会已用 ${woke}/${maxW}`
+      detail = `状态 ${action || '（空）'}，今日机会已用 ${woke}/${maxW}`
     }
-    items.push({ name: '生物钟', ok, detail, fix })
+    items.push({ key: 'night', name: '生物钟', ok, detail, fix })
   }
 } catch (e) {
-  items.push({ name: '生物钟', ok: false, detail: '检查失败：' + String(e?.message ?? e).slice(0, 80), fix: '运行 node src/cli/bili.mjs night status' })
+  items.push({ key: 'night', name: '生物钟', ok: false, detail: '检查失败：' + String(e?.message ?? e).slice(0, 80), fix: '运行 node src/cli/bili.mjs night status' })
 }
 
 // 8. 全局请求保护
@@ -181,6 +191,7 @@ try {
     pendingDetail,
   ].filter(Boolean).join(' ')
   items.push({
+    key: 'traffic',
     name: '全局请求保护',
     ok: !paused && !pending,
     detail: detail || '当前可请求。',
@@ -191,7 +202,7 @@ try {
     ...(paused && { pause, pendingDetail }),
   })
 } catch (e) {
-  items.push({ name: '全局请求保护', ok: false, detail: e.message, fix: '检查请求保护状态文件' })
+  items.push({ key: 'traffic', name: '全局请求保护', ok: false, detail: e.message, fix: '检查请求保护状态文件' })
 }
 if (loginPaused) {
   loginCheck.paused = true
