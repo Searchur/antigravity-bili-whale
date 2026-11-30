@@ -23,7 +23,7 @@ const maxDurMin = Math.max(1, Number(autoWatch.maxDurationMin ?? 10))
 const maxDurSec = maxDurMin * 60
 console.log(`搜索【${kw}】 page=${page}  code=${d.code} ${d.message ?? ''}  结果数=${list.length}  （自主观看时长范围：${formatDurationZh(minDurSec)} – ${maxDurMin} 分钟）`)
 if (d.code !== 0 || !list.length) {
-  console.log(`data 的字段: ${Object.keys(d.data ?? {}).join(', ') || '(空)'}`)
+  console.log(`data 的字段：${Object.keys(d.data ?? {}).join('、') || '（空）'}`)
   if (!list.length) console.log(JSON.stringify(d).slice(0, 400))
   // 2026-10-22 修（Codex 实测 #1）：接口失败必须非 0 ✗
   //   只有「接口成功但确实没结果」才算正常结束 ✓
@@ -40,6 +40,6 @@ for (const [i, r] of list.entries()) {
     : (durSec > 0 && durSec < minDurSec ? `  [低于自主观看下限 ${formatDurationZh(minDurSec)}]` : '')
   console.log(`\n[${i + 1}] ${title}${durTag}`)
   console.log(`    BV=${r.bvid}  UP=${r.author}  播放=${r.play}  弹幕=${r.video_review}  时长=${r.duration}  日期=${new Date((r.pubdate ?? 0) * 1000).toLocaleDateString('zh-CN')}`)
-  if (r.description) console.log(`    简介: ${String(r.description).replace(/<[^>]+>/g, '').slice(0, 120)}`)
-  if (r.tag) console.log(`    标签: ${String(r.tag).replace(/<[^>]+>/g, '').slice(0, 100)}`)
+  if (r.description) console.log(`    简介：${String(r.description).replace(/<[^>]+>/g, '').slice(0, 120)}`)
+  if (r.tag) console.log(`    标签：${String(r.tag).replace(/<[^>]+>/g, '').slice(0, 100)}`)
 }

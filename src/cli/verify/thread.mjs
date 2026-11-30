@@ -42,20 +42,20 @@ const root = d.data?.root
 if (!root) { console.log('未找到对应线程根评论（可能已删除或坐标有误）'); process.exit(4) }
 const rootId = root.rpid_str || root.rpid
 console.log('=== 线程根（顶层评论） ===')
-console.log(`  ${root.member?.uname ?? '(未知)'} (mid ${root.member?.mid ?? '?'})  rpid=${rootId}  rcount=${root.rcount ?? 0}`)
+console.log(`  ${root.member?.uname ?? '（未知）'}（UID ${root.member?.mid ?? '?'}）  rpid=${rootId}  rcount=${root.rcount ?? 0}`)
 console.log(`  ${root.content?.message ?? ''}`)
 const members = root.content?.members ?? []
-if (members.length) console.log(`  @到: ${members.map((m) => `${m.uname}(mid ${m.mid})`).join(', ')}`)
+if (members.length) console.log(`  @到：${members.map((m) => `${m.uname}（UID ${m.mid}）`).join('、')}`)
 console.log('')
 console.log(`=== 楼中楼（${(d.data?.replies ?? []).length} 条） ===`)
 for (const c of d.data?.replies ?? []) {
   const isRootAuthor = c.member?.mid && root.member?.mid && String(c.member.mid) === String(root.member.mid)
-  console.log(`  [${isRootAuthor ? '楼主' : '回复'}] ${c.member?.uname ?? '(未知)'} (mid ${c.member?.mid ?? '?'})  rpid=${c.rpid_str || c.rpid}  parent=${c.parent_str || c.parent}  ${new Date((c.ctime ?? 0) * 1000).toLocaleTimeString('zh-CN')}`)
+  console.log(`  [${isRootAuthor ? '楼主' : '回复'}] ${c.member?.uname ?? '（未知）'}（UID ${c.member?.mid ?? '?'}）  rpid=${c.rpid_str || c.rpid}  parent=${c.parent_str || c.parent}  ${new Date((c.ctime ?? 0) * 1000).toLocaleTimeString('zh-CN')}`)
   console.log(`       ${c.content?.message ?? ''}`)
   const m2 = c.content?.members ?? []
-  if (m2.length) console.log(`       @到: ${m2.map((x) => `${x.uname}(mid ${x.mid})`).join(', ')}`)
+  if (m2.length) console.log(`       @到：${m2.map((x) => `${x.uname}（UID ${x.mid}）`).join('、')}`)
 }
 if (BVID && /^BV[0-9A-Za-z]{10}$/.test(BVID)) {
   console.log('')
-  console.log(`线程链接: https://www.bilibili.com/video/${BVID}/#reply${rootId}`)
+  console.log(`线程链接：https://www.bilibili.com/video/${BVID}/#reply${rootId}`)
 }

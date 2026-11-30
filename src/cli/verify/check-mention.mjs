@@ -37,7 +37,7 @@ if (!result.ok) {
 }
 const html = await result.response.text()
 console.log(`opus 页 HTTP ${result.status}  ${html.length} 字节`)
-console.log(`目标: ${TARGET_NAME || '(未给昵称)'}，mid ${TARGET_MID || '(未给 mid)'}`)
+console.log(`目标：${TARGET_NAME || '（未给昵称）'}，UID ${TARGET_MID || '（未给 UID）'}`)
 
 // ① mid 出现次数（真提及一般会把 mid 写进链接或 data 属性）
 if (TARGET_MID) {
