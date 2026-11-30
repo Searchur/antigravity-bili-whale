@@ -10,7 +10,7 @@ export const RELATIONS=['related','support','contradict','supplement']
 const MAX_TAGS=4096,DAY=86400000
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex')
 const stop=new Set(['主人','今天','现在','这个','那个','一个','自己','可以','觉得','什么','已经','我们','你们','他们','the','and','this','that'])
-// 仅保留有限的显式同义词分组，不做无依据的因果推断（如「累」不等于「熬夜」）。
+// 仅保留有限的显式同义词分组，不做无依据的因果推断（如【累】不等于【熬夜】）。
 export const relationTopics=x=>/疲惫|疲劳|好累|很累|太累|累了|不累/.test(String(x))?['topic:fatigue']:[]
 const tokens=x=>[...terms(x).filter(t=>t.length>1&&!stop.has(t)),...relationTopics(x)]
 const eligibleEvent=e=>e&&['received','video-read','observed'].includes(e.kind)&&e.origin!=='model'&&e.origin!=='formation'

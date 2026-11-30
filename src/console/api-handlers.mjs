@@ -560,7 +560,7 @@ export function createApiHandlers({
     for (const it of rawItems || []) {
       const itemKey = String(it.key || '')
       const detail = String(it.detail || '')
-      // 按稳定 key 匹配：生物钟（已归类到「动态与记忆」）与独立数据目录（已归类到「关于与更新 → 目录路径与项目说明」）在此跳过
+      // 按稳定 key 匹配：生物钟（已归类到【动态与记忆】）与独立数据目录（已归类到【关于与更新 → 目录路径与项目说明】）在此跳过
       if (itemKey === 'night' || itemKey === 'data-dir') continue
 
       let key = 'other'

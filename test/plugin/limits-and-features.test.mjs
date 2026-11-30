@@ -811,7 +811,7 @@ test('v1.6.0 duration hard checks, interval multi-sheet planning, fan no-confirm
     assert.ok(bundle.includes('每日自主评论上限'))
     assert.ok(bundle.includes('允许主人 @ 时自主判断是否观看视频'))
     assert.ok(bundle.includes('每 300 秒（5 分钟）检查一次（默认）'))
-    // 主人 @ 自主判断开关归属「互动与安全」页而非「视频观看」页
+    // 主人 @ 自主判断开关归属【互动与安全】页而非【视频观看】页
     const watchSrc = fs.readFileSync(path.resolve('web/views/watch.mjs'), 'utf8')
     const sectionsSrc = fs.readFileSync(path.resolve('web/views/sections.mjs'), 'utf8')
     assert.equal(watchSrc.includes('switchCtrl'), false)

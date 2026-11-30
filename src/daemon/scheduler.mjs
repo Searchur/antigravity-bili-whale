@@ -263,7 +263,7 @@ function initializeScheduler(host, opts, health) {
   }
 
   async function executeWake(run, _life, cfg) {
-    // 只有明确开启「允许按作息主动看视频」且已登录未暂停时，才按作息唤醒
+    // 只有明确开启【允许按作息主动看视频】且已登录未暂停时，才按作息唤醒
     if (cfg.browse?.enabled !== true) return
     if (networkPaused()) return
     const identity = captureDeliveryIdentity(cfg)
