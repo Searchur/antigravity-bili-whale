@@ -26,10 +26,10 @@ export function render(report) {
 
   // ── ① 元信息（它自称是什么）──
   push('══════════ ① 元信息（它自称是什么）══════════')
-  push(`标题: ${meta.title}`)
-  push(`UP: ${meta.owner}   时长: ${fmt(meta.durSeconds)}   分区: ${meta.tname || '-'}   发布: ${new Date(meta.pubdateMs).toLocaleDateString('zh-CN')}`)
+  push(`标题：${meta.title}`)
+  push(`UP：${meta.owner}   时长：${fmt(meta.durSeconds)}   分区：${meta.tname || '-'}   发布：${new Date(meta.pubdateMs).toLocaleDateString('zh-CN')}`)
   push(`播放 ${stat.view}  点赞 ${stat.like}  收藏 ${stat.favorite}  投币 ${stat.coin}  弹幕 ${stat.danmaku}  评论 ${stat.reply}`)
-  if (meta.desc) push(`简介: ${meta.desc.replace(/\n+/g, ' / ').slice(0, 300)}`)
+  if (meta.desc) push(`简介：${meta.desc.replace(/\n+/g, ' / ').slice(0, 300)}`)
 
   // ── ② 封面（已随响应附带，或通过 bili_read read-shot 查看）──
   const cover = report.cover ?? {}
@@ -66,10 +66,10 @@ export function render(report) {
     push('', `--- 最热的 ${options.topN} 段（按有效条数排序；≥平均 1.5 倍标 🔥）---`)
     for (const p of dm.peaks) {
       push('', `${p.hot ? '🔥' : '  '} [${fmt(p.start)}–${fmt(p.end)}]  有效 ${p.realCount} 条（原始 ${p.rawCount} 条）`)
-      if (p.subtitleLine) push(`     字幕: ${p.subtitleLine}`)
-      push(`     弹幕: ${p.top.length ? joinTop(p.top) : '（无有效内容）'}`)
+      if (p.subtitleLine) push(`     字幕：${p.subtitleLine}`)
+      push(`     弹幕：${p.top.length ? joinTop(p.top) : '（无有效内容）'}`)
     }
-    push('', `全程高频弹幕（已剔刷屏）: ${joinTop(dm.topAll)}`)
+    push('', `全程高频弹幕（已剔刷屏）：${joinTop(dm.topAll)}`)
   }
 
   // ── ⑤ 热评（看完的人怎么看）──
@@ -81,7 +81,7 @@ export function render(report) {
     push(`（没取到热评：code=${cm.code}）`)
   } else {
     for (const r of cm.items) {
-      push(`  👍${String(r.like).padStart(5)}  回复${String(r.rcount ?? 0).padStart(3)}  ${r.uname}: ${r.text}`)
+      push(`  👍${String(r.like).padStart(5)}  回复${String(r.rcount ?? 0).padStart(3)}  ${r.uname}：${r.text}`)
     }
   }
 
@@ -102,7 +102,7 @@ export function render(report) {
         push('（没有可用的 mp4，跳过字幕条）')
       } else {
         push(`STRIP: ${st.outPng}`)
-        push(`取帧方式: 每 ${st.everySeconds} 秒一帧 × ${st.rows} 行，裁下画面下方 32% 的字幕带`)
+        push(`取帧方式：每 ${st.everySeconds} 秒一帧 × ${st.rows} 行，裁下画面下方 32% 的字幕带`)
         push('（可结合 bili_read read-shot 查看 —— 整片台词基本都在这一张图里）')
       }
     }

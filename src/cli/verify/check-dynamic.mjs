@@ -5,7 +5,7 @@ import { biliJson } from '../../bili/api.mjs'
 import { biliHeaders, loadCred } from '../../bili/cookie.mjs'
 
 const dynId = String(process.argv[2] ?? '').trim()
-if (!/^\d{5,30}$/.test(dynId)) { console.error('用法: node dynamic-inspect.mjs <dynId>'); process.exit(2) }
+if (!/^\d{5,30}$/.test(dynId)) { console.error('用法：node bili.mjs check-dynamic <dynId>'); process.exit(2) }
 let cred
 try { cred = loadCred() } catch {}
 const current = cred?.sessdata ? cred : undefined

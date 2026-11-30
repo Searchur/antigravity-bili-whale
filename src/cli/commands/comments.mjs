@@ -22,7 +22,7 @@ for (let i = 0; i < argv.length; i += 1) {
   } else positional.push(a)
 }
 const bvid = positional.find(a => /^BV[0-9A-Za-z]{10}$/.test(a))
-if (!bvid) { console.error('用法: node comments.mjs <BV> [--ps 20] [--pn 1] [--sort hot|time] [--json] [--max-chars 200]'); process.exit(2) }
+if (!bvid) { console.error('用法：node bili.mjs comments <BV> [--ps 20] [--pn 1] [--sort hot|time] [--json] [--max-chars 200]'); process.exit(2) }
 
 const PS = Math.min(50, Math.max(1, Number(opt.ps ?? 20) || 20))
 const PN = Math.max(1, Number(opt.pn ?? 1) || 1)

@@ -33,17 +33,17 @@ const map = {
   config: ['commands/config.mjs', '选片流程配置只读查看：show'],
   feed: ['commands/feed.mjs', '选题器（只读）：按偏好捞候选，排除已看/已评视频：[--n 6] [--per 2]'],
   quota: ['commands/quota.mjs', '限额闸：status / check --auto|--share / record'],
-  likes: ['commands/likes.mjs', '收到的赞通知流（含点赞者 mid/昵称）：--hours 24 [--owner] [--json]'],
+  likes: ['commands/likes.mjs', '收到的赞通知流（含点赞者 UID/昵称）：--hours 24 [--owner] [--json]'],
   selftest: ['commands/selftest.mjs', '启动自检：配置、登录态与核心脚本'],
   deps: ['commands/deps.mjs', '依赖体检：Node / ffmpeg / 登录态 / 限流与风控；--json'],
   night: ['commands/night.mjs', '生物钟：status / plan / trigger --dry|--go'],
   search: ['commands/search.mjs', '按关键词搜视频（WBI 签名）：标题/UP/播放/简介/标签'],
   covers: ['diagnostics/covers.mjs', '抓视频元信息 + 封面图存到 cache/shots/covers/'],
-  whois: ['diagnostics/whois.mjs', '按 mid 查昵称（@ 人前先核准名字）'],
+  whois: ['diagnostics/whois.mjs', '按 UID 查昵称（@ 人前先核准名字）'],
   // —— 写（都必须显式 --dry 或 --go） ——
   'dm-await': ['commands/dm-await.mjs', '私信监听（主人 + 可选已关注粉丝；由后台守护调用）'],
   like: ['commands/like.mjs', '单条视频点赞 <BV> --dry|--go|--check，核对账号并回读'],
-  follow: ['commands/follow.mjs', '关注一个 UP <mid> --dry|--go|--check，核对账号并回读'],
+  follow: ['commands/follow.mjs', '关注一个 UP <UID> --dry|--go|--check，核对账号并回读'],
   fav: ['commands/favorites.mjs', '收藏视频：--list / --check / <BV> --reason … --dry|--go'],
   dm: ['commands/dm.mjs', '私信：主人私信或持有效来信回执回复已关注粉丝，强制 --dry/--go'],
   'dm-batch': ['commands/dm-batch.mjs', '主人多段私信：--file 字符串数组.json --task <taskId> --dry|--go；--resume 组ID --dry|--go'],
@@ -55,10 +55,10 @@ const map = {
 
 const [cmd, ...rest] = process.argv.slice(2)
 if (!cmd || cmd === 'help' || cmd === '-h' || cmd === '--help') {
-  console.log('用法: node bili.mjs <命令> [参数...]\n')
-  console.log('命令:')
+  console.log('用法：node bili.mjs <命令> [参数...]\n')
+  console.log('命令：')
   for (const [name, [, desc]] of Object.entries(map)) console.log(`  ${name.padEnd(16)} ${desc}`)
-  console.log('\n安全约定（脚本里也强制）:')
+  console.log('\n安全约定（脚本里也强制）：')
   console.log('  - 写操作必须显式给 --dry（只打印预览）或 --go（实际执行）')
   console.log('  - 先确认登录账号；写操作后按需用 check-*/thread 回读复核')
   process.exit(cmd ? 0 : 2)
@@ -66,7 +66,7 @@ if (!cmd || cmd === 'help' || cmd === '-h' || cmd === '--help') {
 
 const entry = map[cmd]
 if (!entry) {
-  console.error(`未知命令: ${cmd}\n跑 "node bili.mjs help" 看清单。`)
+  console.error(`未知命令：${cmd}\n跑 "node bili.mjs help" 看清单。`)
   process.exit(2)
 }
 const r = spawnSync(NODE_EXE, [path.join(here, entry[0]), ...translateNamed(cmd, rest)], { stdio: 'inherit', windowsHide: true })

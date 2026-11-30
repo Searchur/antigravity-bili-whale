@@ -67,7 +67,7 @@ export function createMcpRouter({ api = createApiHandlers(), modelRunner = creat
           if (appRes) return ok(appRes)
           const modelRes = await modelRunner(name, args)
           if (modelRes) return ok(modelRes)
-          return fail(-32601, `未知工具: ${name}`)
+          return fail(-32601, `未知工具：${name}`)
         }
 
         case 'resources/list':

@@ -35,10 +35,10 @@ const headers = biliHeaders(cred, { referer: REF })
 async function whoami() {
   const d = await requestBili('nav', { headers: biliHeaders(cred), noCache: true })
   if (!d.ok || !d.data?.mid || d.data.isLogin === false) {
-    console.log(`  登录态无效: code=${d.code} ${d.message}`)
+    console.log(`  登录态无效：code=${d.code} ${d.message}`)
     process.exit(4)
   }
-  console.log(`  账号: ${d.data.uname} (UID ${d.data.mid})  手机绑定=${d.data.mobile_verified ? '是' : '否'}`)
+  console.log(`  账号：${d.data.uname}（UID ${d.data.mid}）  手机绑定=${d.data.mobile_verified ? '是' : '否'}`)
   return d.data
 }
 
@@ -88,7 +88,7 @@ if (mode === 'post') {
   console.log('\n=== 将要发布 ===')
   console.log(`  ${endpoint.method} ${endpoint.origin}${endpoint.path}?csrf=***&wts=...&w_rid=...`)
   console.log('  content-type: application/json    cookie: SESSDATA=***; bili_jct=***; buvid3=***')
-  console.log(`  正文(${text.length} 字): ${redactBiliMessage(text, headers)}`)
+  console.log(`  正文（${text.length} 字）：${redactBiliMessage(text, headers)}`)
   const request = { channel: 'dynamic', quotaTarget: 'dynamic', scene: 'public-comment', target: String(mid), text, auto: true, share: false }
   await guardSend(request, { dry: true })
   requireWritePreview('dynamic-post', request, { dry: isDry, credentials: cred })
@@ -146,10 +146,10 @@ if (mode === 'post') {
     console.log(`  存在  id=${it.id_str}  作者=${it.modules?.module_author?.name}  时间=${it.modules?.module_author?.pub_time}`)
     const dynamic = it.modules?.module_dynamic
     const t = dynamic?.desc?.text ?? dynamic?.major?.opus?.summary?.text
-    if (typeof t === 'string') console.log(`  正文: ${t}`)
+    if (typeof t === 'string') console.log(`  正文：${t}`)
     else console.log('  正文未返回，无法确认正文内容')
     const pics = dynamic?.major?.opus?.pics ?? dynamic?.major?.draw?.items
-    if (Array.isArray(pics)) console.log(`  图片: ${pics.length} 张`)
+    if (Array.isArray(pics)) console.log(`  图片：${pics.length} 张`)
   } else if (d.rejected) {
     console.log('  未取到（可能已删除或权限受限）')
   } else console.log('  接口状态异常，暂无法核实动态')
@@ -175,6 +175,6 @@ if (mode === 'post') {
   console.log(`  ${out.ok || out.rejected ? hints[out.code] ?? '' : '删除结果未确认，请先回读核查'}`)
   process.exit(out.ok ? 0 : 1)
 } else {
-  console.error('用法: list | post --text "..." --dry|--go | check --id <dyn_id> | rm --id <dyn_id> --dry|--go')
+  console.error('用法：node bili.mjs dynamic list | post --text "..." --dry|--go | check --id <dyn_id> | rm --id <dyn_id> --dry|--go')
   process.exit(2)
 }

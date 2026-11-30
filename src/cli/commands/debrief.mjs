@@ -54,7 +54,7 @@ if (opt['no-frames']) {
 
 const bvid = positional.find(a => /^BV[0-9A-Za-z]{10}$/.test(a))
 if (!bvid) {
-  console.error('用法: node debrief.mjs <BV> [--profile auto|owner|fan] [--confirmed] [--bucket 30] [--top 5] [--grid 3x3] [--comments 8] [--json]')
+  console.error('用法：node bili.mjs debrief <BV> [--profile auto|owner|fan] [--confirmed] [--bucket 30] [--top 5] [--grid 3x3] [--comments 8] [--json]')
   process.exit(2)
 }
 

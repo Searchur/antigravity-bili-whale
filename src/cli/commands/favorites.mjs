@@ -186,7 +186,7 @@ if (bad) { console.error(`✗ 不能收：${bad}`); process.exit(3) }
 
 // 写操作才需要凭据（--list / --check 不需要）
 if (missingForWrite(cred).length) {
-  console.error('✗ 还没配置 B站 凭据，没法收藏')
+  console.error('✗ 还没配置 B 站凭据，没法收藏')
   console.error('  请先在控制台扫码登录。')
   process.exit(2)
 }
