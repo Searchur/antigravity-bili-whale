@@ -656,7 +656,7 @@ test('v1.5.0 model quota guard pauses when below threshold, checkDeps returns st
       2,
     )
     assert.ok(commentPrompt.includes('允许直接在该视频评论区发顶层评论并 @ 主人分享'))
-    assert.ok(commentPrompt.includes('除上述在视频评论区「@ 主人」主动分享'))
+    assert.ok(commentPrompt.includes('除上述在视频评论区【@ 主人】主动分享'))
     assert.equal(commentPrompt.includes('绝不主动给其他人的视频发顶层独白评论'), false)
 
     // 开启自主评论后生成允许普通顶层评论的提示词
