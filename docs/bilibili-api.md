@@ -4,7 +4,7 @@
 
 - 业务代码通过 `src/bili` 调用登记的操作。CLI、后台守护及控制台负责业务权限、目标校验、回执与文案。固定接口由登记表确定主机和方法，协议代码集中处理凭据、查询、签名、请求体和结果。
 - JSON 响应用保真解析。超过 JavaScript 安全整数范围的值按十进制字符串保留，业务传递 UID、评论 ID、私信序号及分页游标时保留完整值。HTTP 状态和平台码分别判断。写入仅在两者均成功时确认，结果不明确时保留待核查记录，由现有流程回读。
-- 请求保护以 `state/traffic.json` 为准。读取兼容 `cache/api-ban.json` 和旧版根目录的 `api-ban.json`，采用仍有效的最晚截止时间。`10031` 进入冷却，`12051` 需要人工核查。写入去重记录和每日预算继续沿用。`BILI_NO_CACHE=1` 只影响读取缓存和缓存日志。
+- 请求保护以 `state/traffic.json` 为准。读取兼容 `cache/api-ban.json` 和旧版根目录的 `api-ban.json`，采用仍有效的最晚截止时间。`-352` 只冷却触发它的接口路径（`endpointCooldowns`），其他接口照常请求；HTTP `412`、`429` 及 `-412`、`-799`、`-509`、`-10403`、`10031` 进入全局冷却，`12051` 需要人工核查。冷却时长从 5 分钟起按连续次数翻倍，上限 30 分钟；全局冷却到期后任意请求成功即清零，接口冷却在该接口成功或冷却结束满 1 小时后清零。请求间隔在 `minGapMs` 基础上附加最多 50% 的随机抖动。写入去重记录和每日预算继续沿用。`BILI_NO_CACHE=1` 只影响读取缓存和缓存日志。
 - 查询缓存区分凭据和参数。普通冷却期间，视频与账号公开资料可用过期缓存。人工暂停会返回暂停提示。选题和关系缓存也遵守读取缓存开关，写入前的账号核验使用实时结果。控制台与日志共用登记的操作名和暂停说明。日志和预览省略登录 Cookie、CSRF、扫码密钥和签名值。
 - 扫码和退出走认证专用入口。保留用户主动触发、超时、轮询间隔、取消和退出复核。普通账号查询仍经业务保护。媒体地址由受控媒体入口检查，二进制响应按类型读取。
 
@@ -15,8 +15,8 @@
 | 操作 | 方法 | 地址 | 鉴权、签名 | 请求体、响应、缓存 | 项目发送的字段 | 使用方与验证 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `nav` | `GET` | `https://api.bilibili.com/x/web-interface/nav` | 凭据可选，无 | 无，JSON，导航缓存 | 无 | 环境检测、诊断和写入前的身份校验〔甲、丁〕 |
-| `ownerCard` | `GET` | `https://api.bilibili.com/x/web-interface/card` | 凭据可选，无 | 无，JSON，无缓存 | `mid` | 控制台主人核验〔甲、丁〕 |
-| `profile` | `GET` | `https://api.bilibili.com/x/space/wbi/acc/info` | 凭据可选，查询签名 | 无，JSON，资料缓存 | `mid` | 账号诊断〔甲、乙〕 |
+| `ownerCard` | `GET` | `https://api.bilibili.com/x/web-interface/card` | 凭据可选，无 | 无，JSON，无缓存 | `mid` | 控制台主人核验与 `whois` 按 UID 核对昵称〔甲、乙、丁〕 |
+| `profile` | `GET` | `https://api.bilibili.com/x/space/wbi/acc/info` | 凭据可选，查询签名 | 无，JSON，资料缓存 | `mid` | 保留登记，当前无调用方；该接口风控要求严格，易返回 `-352`〔甲〕 |
 | `relationDetail` | `GET` | `https://api.bilibili.com/x/space/acc/relation` | 凭据可选，无 | 无，JSON，无缓存 | `mid` | 粉丝与主人关系校验〔甲、丙〕 |
 | `relation` | `GET` | `https://api.bilibili.com/x/relation` | 凭据可选，无 | 无，JSON，无缓存 | `fid` | 关系回读与备用字段〔甲、丙〕 |
 | `relationChange` | `POST` | `https://api.bilibili.com/x/relation/modify` | 需要登录，无 | 表单，JSON，无缓存 | 表单 `fid`、`act`、`re_src`、`csrf` | 关注命令〔甲、丁〕 |
@@ -52,13 +52,15 @@
 | `favoriteChange` | `POST` | `https://api.bilibili.com/x/v3/fav/resource/deal` | 需要登录，无 | 表单，JSON，无缓存 | 表单 `rid`、`type`、`add_media_ids`、`del_media_ids`、`csrf` | 收藏操作与账本〔甲、丁〕 |
 | `likeState` | `GET` | `https://api.bilibili.com/x/web-interface/archive/has/like` | 凭据可选，无 | 无，JSON，无缓存 | `bvid` | 视频点赞核验〔甲、丁〕 |
 | `likeChange` | `POST` | `https://api.bilibili.com/x/web-interface/archive/like` | 需要登录，无 | 表单，JSON，无缓存 | 表单 `bvid`、`like`、`csrf` | 视频点赞〔甲、丁〕 |
+| `fingerSpi` | `GET` | `https://api.bilibili.com/x/frontend/finger/spi` | 凭据可选，无 | 无，JSON，无缓存 | 无 | 获取设备标识 `buvid3`、`buvid4`，写入 `state/device.json`〔庚〕 |
+| `genWebTicket` | `POST` | `https://api.bilibili.com/bapis/bilibili.api.ticket.v1.Ticket/GenWebTicket` | 凭据可选，查询参数 `hexsign` 为 HMAC-SHA256 | 无，JSON，无缓存；无外发副作用，按读取计入预算 | 查询 `key_id`、`hexsign`、`context[ts]`、`csrf` | 获取并定期刷新 `bili_ticket`〔庚〕 |
 | `opus` | `GET` | `https://www.bilibili.com/opus/{id}` | 凭据可选，无 | 无，HTML，无缓存 | 路径 `{id}` | 动态提及诊断〔甲、乙〕 |
 | `qrStart` | `GET` | `https://passport.bilibili.com/x/passport-login/web/qrcode/generate` | 认证专用，无 | 无，JSON，无缓存 | 无 | 控制台扫码登录〔甲、己〕 |
 | `qrPoll` | `GET` | `https://passport.bilibili.com/x/passport-login/web/qrcode/poll` | 认证专用，无 | 无，JSON，无缓存 | `qrcode_key` | 扫码状态与凭据接收〔甲、己〕 |
 | `logout` | `POST` | `https://passport.bilibili.com/login/exit/v2` | 认证专用，无 | 表单，状态与响应头，无缓存 | 表单 `biliCSRF`、`gourl` | 控制台主动退出〔甲、己〕 |
 | `authNav` | `GET` | `https://api.bilibili.com/x/web-interface/nav` | 认证专用，无 | 无，JSON，无缓存 | 无 | 扫码凭据验收与退出复核〔甲、己〕 |
 
-表中【甲】为既有请求契约及公共请求测试（`test/runtime/bili-api.test.mjs`），【乙】为命令行读取测试（`test/runtime/bili-cli-reads.test.mjs`）和命令行为回归（`test/runtime/cli-regressions.test.mjs`），【丙】为私信与通知测试（`test/runtime/listeners.test.mjs`），【丁】为写入保护测试（`test/runtime/write-guards.test.mjs`）和业务回归（`test/runtime/policy-regressions.test.mjs`），【戊】为网页消息中心的会话与历史读取证据，【己】为账户管理测试（`test/runtime/management.test.mjs`）和端到端控制台夹具（`test/plugin/limits-and-features.test.mjs`）。各组测试覆盖代表性操作和共用契约，不能证明平台现网可用性。
+表中【甲】为既有请求契约及公共请求测试（`test/runtime/bili-api.test.mjs`），【乙】为命令行读取测试（`test/runtime/bili-cli-reads.test.mjs`）和命令行为回归（`test/runtime/cli-regressions.test.mjs`），【丙】为私信与通知测试（`test/runtime/listeners.test.mjs`），【丁】为写入保护测试（`test/runtime/write-guards.test.mjs`）和业务回归（`test/runtime/policy-regressions.test.mjs`），【戊】为网页消息中心的会话与历史读取证据，【己】为账户管理测试（`test/runtime/management.test.mjs`）和端到端控制台夹具（`test/plugin/limits-and-features.test.mjs`），【庚】为设备 Cookie 测试（`test/runtime/device-cookie.test.mjs`）及 [bilibili-API-collect 设备标识与 BiliTicket 资料](https://github.com/pskdje/bilibili-API-collect/blob/main/docs/misc/sign/bili_ticket.md)。各组测试覆盖代表性操作和共用契约，不能证明平台现网可用性。
 
 ## 媒体与兼容
 

@@ -59,6 +59,8 @@
     "src/bili/auth.mjs",
     "src/bili/cookie.mjs",
     "src/bili/credential-store.mjs",
+    "src/bili/device-cookie.mjs",
+    "src/bili/device-refresh.mjs",
     "src/bili/endpoints.mjs",
     "src/bili/favorites.mjs",
     "src/bili/interaction-api.mjs",

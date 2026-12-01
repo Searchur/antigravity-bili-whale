@@ -4,7 +4,7 @@
  * 目录结构：
  * - 根目录（用户直管）：config.json、credentials.json、persona.md、stickers/、bin/、exports/
  * - memory/  ：长期记忆（按 <fingerprint>/ 隔离 checkpoint.json、state.json、archive/、search.sqlite）
- * - state/   ：持久化运行状态与账本（schedule/listen-cursor/scheduler-health/deliveries/sessions/dm-listeners/traffic/quota/...）
+ * - state/   ：持久化运行状态与账本（schedule/listen-cursor/scheduler-health/deliveries/sessions/dm-listeners/traffic/quota/device/...）
  * - runtime/ ：临时运行控制（sidecar-ipc.json、locks/、write-previews/、workspace/）
  * - cache/   ：可安全清空缓存（api-cache/api-ban/feed-search/picture-uploads/shots/）
  * - logs/    ：审计与运行日志（safety-blocked.jsonl、api-requests.log、dm-listener-errors.log）
@@ -40,6 +40,7 @@ export function dataPathsFor(whaleHome, { cfgFile } = {}) {
     dmQuota: at('state', 'dm-quota.json'),
     favorites: at('state', 'favorites.json'),
     deviceId: at('state', 'device-id.txt'),
+    deviceCookies: at('state', 'device.json'),
     selftest: at('state', 'selftest.json'),
     // 临时运行控制
     runtimeDir: at('runtime'),

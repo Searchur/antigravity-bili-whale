@@ -41,6 +41,8 @@ import { lifeStore } from '../life/runtime.mjs'
 import { diagnose } from '../core/diagnostics.mjs'
 import { requestBili } from '../bili/api.mjs'
 import { biliHeaders, loadCred } from '../bili/cookie.mjs'
+import { deviceFileFor, readDevice } from '../bili/device-cookie.mjs'
+import { refreshDeviceCookies } from '../bili/device-refresh.mjs'
 import { RISK_DEFAULTS } from '../bili/traffic.mjs'
 import { ffmpegInfo } from '../media/ffmpeg.mjs'
 import { readFanQuotaSummary } from '../social/fan-quota.mjs'
@@ -118,6 +120,7 @@ export function createApiHandlers({
   updateFetch = globalThis.fetch,
   updateExtractZip,
   openPathImpl = defaultOpenInExplorer,
+  deviceRefresh = refreshDeviceCookies,
 } = {}) {
   const resolveNode = () => resolveNodeRuntime(whaleHome)
 
@@ -202,7 +205,8 @@ export function createApiHandlers({
   function credState() {
     try {
       const c = JSON.parse(fs.readFileSync(credFile, 'utf8'))
-      return { present: true, hasSess: !!c.sessdata, hasJct: !!c.bili_jct, hasBuvid: !!c.buvid3 }
+      // buvid3 可能来自凭据文件，也可能由设备 Cookie 自动补齐。
+      return { present: true, hasSess: !!c.sessdata, hasJct: !!c.bili_jct, hasBuvid: !!(c.buvid3 || readDevice(deviceFileFor(credFile)).buvid3) }
     } catch {
       return { present: false, hasSess: false, hasJct: false, hasBuvid: false }
     }
@@ -216,6 +220,11 @@ export function createApiHandlers({
   const saveLogin = async (credentials, options) => {
     const account = await credentialStore.save(credentials, options)
     clearRelationCache()
+    // 登录后在后台补齐设备 Cookie，不等待结果，失败只记诊断。
+    Promise.resolve().then(() => deviceRefresh({
+      headers: biliHeaders(loadCred(credFile)), transport: qrFetch,
+      directory: whaleHome === WHALE_HOME ? undefined : whaleHome,
+    })).catch(error => diagnose('login-device-refresh', error))
     try {
       const current = readConfig()
       writeConfig({ ...current, self: account })
@@ -608,7 +617,9 @@ export function createApiHandlers({
       } else if (itemKey === 'rate') {
         key = 'rate'
         name = 'B 站接口限流保护'
-        version = it.ok ? '正常' : '熔断冷却中'
+        version = it.ok ? (it.partial ? '部分接口冷却中' : '正常') : '熔断冷却中'
+        // 只有个别接口冷却时显示为暂停中，不提示需处理。
+        if (it.ok && it.partial) status = 'paused'
       } else if (itemKey === 'traffic') {
         key = 'traffic'
         name = '全局防风控保护'

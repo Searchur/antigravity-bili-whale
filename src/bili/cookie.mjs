@@ -4,9 +4,10 @@
 import fs from 'node:fs'
 
 import { credentialsPath } from '../core/paths.mjs'
+import { deviceFileFor, readDevice, withDevice } from './device-cookie.mjs'
 export const CRED_PATH = credentialsPath
 
-/** 读凭据：统一 trim，容忍 BOM / 首尾空白。 */
+/** 读凭据：统一 trim，容忍 BOM / 首尾空白，并合并同一数据目录下的设备 Cookie。 */
 export function loadCred(file = CRED_PATH) {
   let raw
   try {
@@ -21,15 +22,15 @@ export function loadCred(file = CRED_PATH) {
     throw new Error(`凭据文件不是合法 JSON：${file}\n  请重新扫码登录`)
   }
   const clean = (v) => String(v ?? '').replace(/^["'\s]+|["'\s]+$/g, '')
-  return {
+  return withDevice({
     sessdata: clean(j.sessdata),
     bili_jct: clean(j.bili_jct),
     buvid3: clean(j.buvid3),
-  }
+  }, readDevice(deviceFileFor(file)))
 }
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-const credentialKeys = [['SESSDATA', 'sessdata'], ['bili_jct', 'bili_jct'], ['buvid3', 'buvid3']]
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+const credentialKeys = [['SESSDATA', 'sessdata'], ['bili_jct', 'bili_jct'], ['buvid3', 'buvid3'], ['buvid4', 'buvid4'], ['bili_ticket', 'bili_ticket']]
 
 export function biliHeaders(cred = {}, { referer = 'https://www.bilibili.com/', origin, userAgent = UA } = {}) {
   const cookie = credentialKeys.flatMap(([name, key]) => {
@@ -49,7 +50,7 @@ export function redactBiliMessage(message, headers) {
     for (const variant of new Set([secret, encodeURIComponent(secret)])) value = value.split(variant).join('【已隐藏】')
   }
   return value
-    .replace(/(\b(?:SESSDATA|bili_jct|buvid3|csrf(?:_token)?|biliCSRF|qrcode_key|w_rid)\b["']?\s*[=:]\s*["']?)[^\s&;,"']+/gi, '$1【已隐藏】')
+    .replace(/(\b(?:SESSDATA|bili_jct|buvid3|buvid4|bili_ticket|csrf(?:_token)?|biliCSRF|qrcode_key|w_rid|hexsign)\b["']?\s*[=:]\s*["']?)[^\s&;,"']+/gi, '$1【已隐藏】')
     .replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 1000)
 }
 

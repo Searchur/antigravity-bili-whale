@@ -128,10 +128,8 @@ if (mode === 'post') {
   } finally { await releaseQuota() }
 } else if (mode === 'check') {
   if (!dynId) { console.error('check 需要 --id <dyn_id>'); process.exit(2) }
-  const { wbi_img: keys } = await whoami()
   const d = await requestBili('dynamicDetail', {
     query: { id: String(dynId), features: 'itemOpusStyle' },
-    keys: keys ?? null,
     headers: { ...headers, referer: `${REF}${dynId}` },
   })
   const ct = d.contentType ?? ''

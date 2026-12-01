@@ -76,6 +76,39 @@ test('environment panel shows the triggering operations and how to recover from 
   assert.doesNotMatch(traffic(), /12051/)
 })
 
+test('a single-endpoint -352 cooldown shows as a partial pause instead of a global failure', async t => {
+  const whaleHome = fs.mkdtempSync(path.join(os.tmpdir(), 'whale-ui-endpoint-'))
+  const credFile = path.join(whaleHome, 'credentials.json')
+  const biliMjs = path.join(whaleHome, 'offline-deps.mjs')
+  fs.writeFileSync(credFile, JSON.stringify({ sessdata: 'fixture-session', bili_jct: 'a'.repeat(32) }))
+  fs.writeFileSync(biliMjs, `
+    globalThis.fetch = async () => { throw new Error('Network disabled in test') }
+    await import(${JSON.stringify(new URL('../../src/cli/commands/deps.mjs', import.meta.url).href)})
+  `)
+  const api = createApiHandlers({
+    whaleHome, credFile, biliMjs,
+    cfgFile: path.join(whaleHome, 'config.json'),
+    ipcClient: async () => ({ running: true, pid: process.pid }),
+  })
+  t.after(() => { api.dispose(); fs.rmSync(whaleHome, { recursive: true, force: true }) })
+
+  const guard = createTrafficGuard({
+    directory: whaleHome,
+    settings: () => ({ ...RISK_DEFAULTS, minGapMs: 0 }),
+    transport: async () => Response.json({ code: -352 }),
+  })
+  await guard.fetch('https://api.bilibili.com/x/space/wbi/acc/info?mid=1', { headers: { cookie: 'SESSDATA=fixture-session' } })
+
+  const report = await api.checkDeps()
+  const item = report.items.find(entry => entry.key === 'rate')
+  assert.equal(item.ok, true)
+  assert.match(item.detail, /部分接口冷却中：【读取账号资料】约 \d+ 分钟后恢复/)
+  const rate = report.cards.find(card => card.key === 'rate')
+  assert.deepEqual([rate.status, rate.version], ['paused', '部分接口冷却中'])
+  const traffic = report.cards.find(card => card.key === 'traffic')
+  assert.notEqual(traffic.version, '冷却中')
+})
+
 test('model picker only offers host choices and displays a depleted model as zero percent', async t => {
   const config = { models: { main: 'flash', worker: 'flash_lite', minQuotaPercent: 20 } }
   const offline = fallbackModelCatalog('暂未读取 Antigravity 模型清单。')

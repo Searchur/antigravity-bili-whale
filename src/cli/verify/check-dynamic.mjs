@@ -10,11 +10,8 @@ let cred
 try { cred = loadCred() } catch {}
 const current = cred?.sessdata ? cred : undefined
 
-const nav = await biliJson('nav', { headers: biliHeaders(current) })
-const keys = nav.data?.wbi_img
-if (!keys?.img_url || !keys?.sub_url) { console.error('✗ 无法获取 WBI 签名密钥，请稍后重试'); process.exit(4) }
 const headers = biliHeaders(current, { referer: `https://t.bilibili.com/${dynId}` })
-const d = await biliJson('dynamicDetail', { headers, keys, query: { id: dynId, features: 'itemOpusStyle' } })
+const d = await biliJson('dynamicDetail', { headers, query: { id: dynId, features: 'itemOpusStyle' } })
 console.log(`detail code=${d.code} ${d.message ?? ''}`)
 const it = d.data?.item
 if (!it) { console.error('✗ 拿不到这条动态（可能不存在 / 被删 / 需要登录）'); process.exit(4) }

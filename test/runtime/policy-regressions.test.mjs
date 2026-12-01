@@ -267,6 +267,8 @@ test('dm-await delivers first-ever fan DM and advances cursor when fan exceeds d
     owner: { mid: '300', name: '主人' },
     listen: { dmOwner: true, dmFan: true },
     fanLimits: { dmPerUserDaily: 1, dmTotalDaily: 5 },
+    // 子进程会真实等待请求间隔；默认间隔加随机抖动可能超过单次调用的 10 秒超时。
+    risk: { minGapMs: 0 },
   }
   fs.writeFileSync(cfgFile, JSON.stringify(cfgObj))
 

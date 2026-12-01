@@ -3,6 +3,8 @@
  */
 const RATE_CODES = new Set([-412, -352, -799, -509, -10403, 10031])
 const MANUAL_CODES = new Set([12015, 12051, -105])
+// 这些平台码只说明单个接口的风控校验未通过，仅冷却出事的接口路径，不冻结全部请求。
+export const ENDPOINT_SCOPED_CODES = new Set([-352])
 
 export function biliCode(payload) {
   const raw = payload?.code
@@ -17,6 +19,11 @@ export function isJsonContentType(value) {
 
 export function isRateLimit(status, code) {
   return status === 412 || status === 429 || RATE_CODES.has(code)
+}
+
+/** HTTP 412/429 属于 IP 或账号级限流，即使平台码是 -352 也按全局处理。 */
+export function isEndpointScoped(status, code) {
+  return status !== 412 && status !== 429 && ENDPOINT_SCOPED_CODES.has(code)
 }
 
 export function requiresManual(status, code, authenticated) {

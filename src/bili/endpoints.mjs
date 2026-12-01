@@ -9,7 +9,7 @@ const SITE = 'https://www.bilibili.com'
 function endpoint(path, label, options = {}) {
   return Object.freeze({
     origin: WEB, path, label, method: 'GET', auth: 'optional', sign: 'none', optionalSign: false,
-    bodyType: 'none', responseType: 'json', cache: 'none', lane: 'business', ...options,
+    bodyType: 'none', responseType: 'json', cache: 'none', lane: 'business', readOnly: false, ...options,
   })
 }
 const signed = (path, label, options) => endpoint(path, label, { sign: 'query', ...options })
@@ -55,6 +55,9 @@ export const BILI_ENDPOINTS = Object.freeze({
   favoriteChange: write('/x/v3/fav/resource/deal', '收藏视频'),
   likeState: endpoint('/x/web-interface/archive/has/like', '查询视频点赞状态'),
   likeChange: write('/x/web-interface/archive/like', '视频点赞'),
+  fingerSpi: endpoint('/x/frontend/finger/spi', '获取设备标识'),
+  // 平台要求 POST，但只签发浏览器票据、无外发副作用，按读取计入预算且不做写入去重。
+  genWebTicket: endpoint('/bapis/bilibili.api.ticket.v1.Ticket/GenWebTicket', '获取浏览器票据', { method: 'POST', readOnly: true }),
   opus: endpoint('/opus/{id}', '读取动态页面', { origin: SITE, responseType: 'html' }),
   qrStart: auth('/x/passport-login/web/qrcode/generate', '生成登录二维码'),
   qrPoll: auth('/x/passport-login/web/qrcode/poll', '检查扫码状态'),

@@ -24,13 +24,14 @@
 │   ├── deliveries.json              # 会话投递状态账本
 │   ├── sessions/                    # 按作用域隔离的会话状态文件（<scope>.json）
 │   ├── dm-listeners/<hash>/         # 按账号+主人隔离的私信监听游标与回执
-│   ├── traffic.json                 # 全局限流与风控熔断状态（含 .lock）
+│   ├── traffic.json                 # 全局与按接口（endpointCooldowns）的限流熔断状态（含 .lock）
 │   ├── quota.json                   # 每日分享/动态/自主评论额度账本
 │   ├── quota-recovery/              # 异常中断时的额度补偿定位器
 │   ├── fan-quota.json               # 粉丝每日私信/评论/@总结限额
 │   ├── dm-quota.json                # 私信发送限额账本
 │   ├── favorites.json               # 收藏记录账本
 │   ├── device-id.txt                # B 站私信客户端设备 UUID
+│   ├── device.json                  # 设备 Cookie：buvid3、buvid4、bili_ticket 及其到期时间
 │   └── selftest.json                # 启动自检通过记录
 ├── runtime/                         # [临时运行控制] 可随重启重建的运行控制文件与隔离工作区
 │   ├── sidecar-ipc.json             # Sidecar 本机回环鉴权 IPC 端点描述
@@ -50,6 +51,8 @@
 ```
 
 请求保护使用 `state/traffic.json`。升级后会兼容读取 `cache/api-ban.json` 和更早的根目录 `api-ban.json`，仍有效的冷却取最晚截止时间。现有人工暂停、预算和待核查账本继续可读。见[B 站接口规范](bilibili-api.md)。
+
+设备 Cookie 单独存放在 `state/device.json`，不写入 `credentials.json`。登录成功后和后台守护运行期间会自动补齐：缺少 `buvid3`、`buvid4` 时获取一次，`bili_ticket` 距到期不足 12 小时时刷新。`credentials.json` 里已有的 `buvid3` 优先使用。退出登录不会删除该文件，设备身份与浏览器一样保留；删除后会在下次检查时重新获取。
 
 ---
 

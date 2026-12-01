@@ -50,9 +50,11 @@ function readCache(file) {
   }
 }
 
-function saveCache(file, key, payload, status, maxEntries = 400) {
+function saveCache(file, key, entry, { legacyKey, maxEntries = 400 } = {}) {
   const cache = readCache(file)
-  cache[key] = { at: Date.now(), payload, status }
+  if (legacyKey && (cache[legacyKey]?.at !== entry.at || cache[key]?.at >= entry.at)) return
+  cache[key] = entry
+  if (legacyKey) delete cache[legacyKey]
   const keys = Object.keys(cache)
   if (keys.length > maxEntries) {
     keys.sort((a, b) => Number(cache[a]?.at ?? 0) - Number(cache[b]?.at ?? 0))
@@ -74,14 +76,35 @@ function logRead(file, source, id) {
   } catch (error) { noteOptional('api-log-write', error) }
 }
 
-function cacheKey(id, params, headers) {
+function findCachedReply(file, id, params, headers, now) {
   const hs = new Headers(headers)
+  const cookie = hs.get('cookie')
+  const session = (cookie?.match(/(?:^|;)\s*SESSDATA=([^;]*)/i) ?? [])[1] ?? ''
+  const authorization = hs.get('authorization')
   const query = [...params].filter(([name]) => name !== 'wts' && name !== 'w_rid')
   query.sort(([a, av], [b, bv]) => a.localeCompare(b) || av.localeCompare(bv))
-  // 新缓存键与旧解析器的条目隔离，避免读回已经失真的长整数。
-  return 'v2:' + crypto.createHash('sha256').update(JSON.stringify([
-    id, query, hs.get('cookie'), hs.get('authorization'),
-  ])).digest('hex')
+  const hash = (version, identity) => version + ':' + crypto.createHash('sha256')
+    .update(JSON.stringify([id, query, identity, authorization])).digest('hex')
+  const cache = readCache(file)
+  const valid = entry => entry?.payload?.code === 0 && Number.isFinite(entry.at) && entry.at <= now
+  const key = hash('v3', session)
+  if (valid(cache[key])) return { key, entry: cache[key] }
+
+  // v2 已保真存储长整数。按旧规则查找同一凭据，兼容升级前还没有自动补齐设备 Cookie 的请求。
+  const fields = cookie?.split(/;\s*/) ?? []
+  const withoutExtras = fields.filter(pair => !/^(?:buvid4|bili_ticket)=/i.test(pair))
+  const variants = new Set([cookie, withoutExtras.join('; ') || null,
+    withoutExtras.filter(pair => !/^buvid3=/i.test(pair)).join('; ') || null])
+  let legacyKey, entry
+  for (const previousCookie of variants) {
+    const candidateKey = hash('v2', previousCookie)
+    const candidate = cache[candidateKey]
+    if (valid(candidate) && (!entry || candidate.at > entry.at)) {
+      legacyKey = candidateKey
+      entry = candidate
+    }
+  }
+  return { key, entry, legacyKey }
 }
 
 function queryParams(query) {
@@ -123,11 +146,19 @@ async function applySignature(route, url, signingParams, options, guard) {
   if (route.sign === 'none') return
   let keys = options.keys
   if (keys === undefined) {
-    const identity = await requestBili('nav', { ...options, query: undefined, body: undefined, dispatch: undefined,
-      noCache: route.method !== 'GET' || options.noCache })
-    if (!identity.ok) guard.assertAvailable(options.headers)
-    // 未登录的导航响应也可能提供公开 WBI 参数。
-    if (identity.ok || (identity.status >= 200 && identity.status < 300 && identity.code === -101)) {
+    let identity
+    try {
+      identity = await requestBili('nav', { ...options, query: undefined, body: undefined, dispatch: undefined,
+        noCache: route.method !== 'GET' || options.noCache })
+    } catch (error) {
+      // 只有导航接口自身的接口冷却可以放过：取不到密钥时交由下方签名逻辑按 optional 放行或抛 WBI_UNAVAILABLE。
+      // 全局冷却与人工暂停仍原样抛出，保留暂停说明。
+      if (error.code !== 'BILI_TRAFFIC_PAUSED' || error.pause?.cooldown?.scope !== 'endpoint') throw error
+    }
+    // 导航失败或被局部冷却拦截后，重新检查目标接口，保留并发触发的全局冷却或人工暂停。
+    if (!identity?.ok) guard.assertAvailable(options.headers, url.pathname)
+    // 未登录或过期缓存的导航响应也可能提供公开 WBI 参数。
+    if (identity && (identity.ok || (identity.status >= 200 && identity.status < 300 && identity.code === -101))) {
       keys = identity.data?.wbi_img
     }
   }
@@ -156,30 +187,33 @@ export async function requestBili(id, options = {}) {
   const params = queryParams(options.query)
   const dims = dataPathsFor(directory ?? WHALE_HOME)
   const useCache = route.cache !== 'none' && !options.noCache && biliReadCacheEnabled()
-  const key = useCache ? cacheKey(id, params, headers) : null
-  const cache = useCache ? readCache(dims.apiCache)[key] : null
-  const cachedAge = cache ? Date.now() - Number(cache.at) : Infinity
+  const now = Date.now()
+  const { key, entry: cache, legacyKey } = useCache ? findCachedReply(dims.apiCache, id, params, headers, now) : {}
+  const cachedAge = cache ? now - cache.at : Infinity
   const tier = route.cache === 'navigation' ? NAV_TTL_MS : options.ttlMs ?? DAY_MS
   const guard = directory ? createTrafficGuard({ directory }) : trafficGuard()
-  const pause = guard.pauseStatus(headers)
-  const staleAllowed = !pause.manual && route.cache === 'metadata' && cachedAge >= 0 && cachedAge < 7 * DAY_MS && cache?.payload?.code === 0
-  const stale = () => {
-    logRead(dims.apiRequestsLog, 'STALE', id)
-    return replyResult(id, cache.status, cache.payload, 'stale', undefined, headers)
+  // 带路径模板的操作在发送时由守卫按实际路径拦截，这里只预判固定路径的接口冷却。
+  const pause = guard.pauseStatus(headers, route.path.includes('{') ? undefined : route.path)
+  // 冷却期间可回退到过期缓存：资料类 7 天内；导航类提供 WBI 密钥，密钥约每天轮换，只用 1 天内的。
+  const staleLimit = route.cache === 'navigation' ? DAY_MS : route.cache === 'metadata' ? 7 * DAY_MS : 0
+  const staleAllowed = !pause.manual && cachedAge < staleLimit
+  const fromCache = source => {
+    if (legacyKey) saveCache(dims.apiCache, key, cache, { legacyKey })
+    logRead(dims.apiRequestsLog, source === 'cache' ? 'HIT' : 'STALE', id)
+    return replyResult(id, cache.status, cache.payload, source, undefined, headers)
   }
-  if (cache?.payload?.code === 0 && !pause.manual && !pause.cooldown && cachedAge >= 0 && cachedAge < tier) {
-    logRead(dims.apiRequestsLog, 'HIT', id)
-    return replyResult(id, cache.status, cache.payload, 'cache', undefined, headers)
-  }
-  if (pause.cooldown && staleAllowed) return stale()
+  if (!pause.manual && !pause.cooldown && cachedAge < tier) return fromCache('cache')
+  if (pause.cooldown && staleAllowed) return fromCache('stale')
 
   try {
     const url = operationUrl(route, params)
+    // 目标已暂停时尽早返回保护原因，避免额外的导航请求或签名错误遮盖暂停状态。
+    if (route.sign !== 'none') guard.assertAvailable(headers, url.pathname)
     await applySignature(route, url, params, options, guard)
     if (route.method === 'GET') logRead(dims.apiRequestsLog, 'NET', id)
     const response = await guardedFetch(url.href, {
       method: route.method, headers, signal, body, dispatch, waitWriteMs, transport, directory,
-      operation: id, responseType: route.responseType, redirect: 'error',
+      operation: id, responseType: route.responseType, redirect: 'error', readOnly: route.readOnly,
     })
     const contentType = response.headers.get('content-type') ?? ''
     const expectsJson = route.responseType === 'json'
@@ -192,11 +226,11 @@ export async function requestBili(id, options = {}) {
     })
     const payload = raw && typeof raw === 'object' && !Array.isArray(raw) && (expectsJson || biliCode(raw) !== 0) ? raw : null
     const result = { ...replyResult(id, response.status, payload, 'network', undefined, headers), contentType }
-    if (result.kind === 'rate-limit' && staleAllowed && !guard.pauseStatus(headers).manual) return stale()
-    if (result.ok && useCache) saveCache(dims.apiCache, key, result.payload, result.status)
+    if (result.kind === 'rate-limit' && staleAllowed && !guard.pauseStatus(headers).manual) return fromCache('stale')
+    if (result.ok && useCache) saveCache(dims.apiCache, key, { at: Date.now(), payload: result.payload, status: result.status })
     return result
   } catch (error) {
-    if (error.pause?.cooldown && staleAllowed && !guard.pauseStatus(headers).manual) return stale()
+    if (error.pause?.cooldown && staleAllowed && !guard.pauseStatus(headers).manual) return fromCache('stale')
     if (error.code === 'BILI_TRAFFIC_PAUSED' || error.code === 'WBI_UNAVAILABLE') throw error
     if (error.name === 'TimeoutError') {
       throw Object.assign(Error('B 站请求超时'), { kind: 'timeout', name: 'TimeoutError', code: 'BILI_REQUEST_TIMEOUT' })
@@ -232,17 +266,20 @@ export async function searchFeedVideos({ keyword, order, days, account }, option
   const now = Date.now()
   const query = { search_type: 'video', keyword, order, page: 1 }
   const useCache = !options.noCache && biliReadCacheEnabled()
-  const key = useCache ? cacheKey('searchFeed', queryParams({ ...query, days, account }), headers) : null
-  const entry = useCache ? readCache(dims.feedSearchCache)[key] : null
-  if (entry?.payload?.code === 0 && now >= entry.at && now - entry.at < FEED_SEARCH_TTL_MS) {
+  const { key, entry, legacyKey } = useCache
+    ? findCachedReply(dims.feedSearchCache, 'searchFeed', queryParams({ ...query, days, account }), headers, now) : {}
+  if (entry && now - entry.at < FEED_SEARCH_TTL_MS) {
     const guard = directory ? createTrafficGuard({ directory }) : trafficGuard()
-    if (!guard.pauseStatus(headers).manual) return entry.payload
+    if (!guard.pauseStatus(headers).manual) {
+      if (legacyKey) saveCache(dims.feedSearchCache, key, entry, { legacyKey, maxEntries: 40 })
+      return entry.payload
+    }
   }
   const end = Math.floor(now / 1000)
   const result = await biliJson('search', { ...options,
     query: { ...query, pubtime_begin_s: end - days * 86400, pubtime_end_s: end },
   })
-  if (useCache && result.code === 0) saveCache(dims.feedSearchCache, key, result, 200, 40)
+  if (useCache && result.code === 0) saveCache(dims.feedSearchCache, key, { at: Date.now(), payload: result, status: 200 }, { maxEntries: 40 })
   return result
 }
 
@@ -258,11 +295,16 @@ export async function apiGet(input, headers = {}, options = {}) {
 }
 
 export function apiState() {
-  const { cooldown } = trafficGuard().pauseStatus({})
+  const { cooldown, endpointCooldowns } = trafficGuard().pauseStatus({})
+  const minutesLeft = until => Math.max(1, Math.ceil((until - Date.now()) / 60000))
   return {
     banned: !!cooldown,
     banMinutesLeft: cooldown ? Math.ceil((cooldown.until - Date.now()) / 60000) : 0,
     banWhy: cooldown?.reason ?? null,
+    endpointCooldowns: endpointCooldowns.map(item => ({
+      label: item.label ?? item.endpoint ?? '未记录的操作', endpoint: item.endpoint,
+      until: item.until, minutesLeft: minutesLeft(item.until), reason: item.reason ?? null,
+    })),
     cacheEntries: Object.keys(readCache(dataPathsFor(WHALE_HOME).apiCache)).length,
   }
 }

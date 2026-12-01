@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'whale-bili-contract-'))
 process.env.BILI_WHALE_HOME = home
@@ -157,7 +158,18 @@ test('a JSON platform error is surfaced on an XML endpoint', async () => {
   assert.equal(limited.ok, false)
   assert.equal(limited.kind, 'rate-limit')
   assert.equal(limited.code, -352)
-  assert.equal(createTrafficGuard({ directory }).pauseStatus({}).cooldown.code, -352)
+  // -352 只冷却出事的接口路径，不形成全局冷却。
+  const guard = createTrafficGuard({ directory })
+  const status = guard.pauseStatus({})
+  assert.equal(status.cooldown, null)
+  assert.deepEqual(status.endpointCooldowns.map(item => [item.endpoint, item.code, item.label, item.scope]),
+    [['/9007199254740993.xml', -352, '读取弹幕', 'endpoint']])
+  assert.equal(guard.pauseStatus({}, '/9007199254740993.xml').cooldown.code, -352)
+  await assert.rejects(requestBili('danmaku', { ...options,
+    transport: async () => { throw Error('冷却中的接口不应发出请求') },
+  }), { code: 'BILI_TRAFFIC_PAUSED', message: /【读取弹幕】触发接口风控/ })
+  const other = await requestBili('nav', { directory, noCache: true, transport: async () => Response.json({ code: 0, data: {} }) })
+  assert.equal(other.ok, true)
 })
 
 test('a non-successful HTTP response never provides playback data to JSON callers', async () => {
@@ -189,6 +201,139 @@ test('HTTP 503 with a success payload remains unconfirmed and cannot repeat', as
   assert.deepEqual(Object.values(state.operations).map(item => item.status), ['unknown'])
   await assert.rejects(requestBili('addComment', options), { code: 'BILI_TRAFFIC_PAUSED' })
   assert.equal(dispatched, 1)
+})
+
+const wbiKeys = {
+  img_url: 'https://i0.hdslb.com/bfs/wbi/' + 'a'.repeat(32) + '.png',
+  sub_url: 'https://i0.hdslb.com/bfs/wbi/' + 'b'.repeat(32) + '.png',
+}
+
+test('a navigation-only -352 does not block signed requests or the unsigned dynamic fallback', async () => {
+  const directory = path.join(home, 'nav-scoped')
+  const headers = { cookie: 'SESSDATA=fixture-nav-scoped' }
+  const calls = []
+  let navCode = 0
+  const transport = async url => {
+    const u = new URL(url)
+    calls.push([u.pathname, u.searchParams.has('w_rid')])
+    if (u.pathname === '/x/web-interface/nav') return Response.json({ code: navCode, data: { isLogin: true, wbi_img: wbiKeys } })
+    return Response.json({ code: 0, data: { result: [] } })
+  }
+  // 先缓存一份导航响应，再让导航接口单独触发 -352。
+  assert.equal((await requestBili('nav', { directory, headers, transport })).ok, true)
+  navCode = -352
+  assert.equal((await requestBili('nav', { directory, headers, transport, noCache: true })).code, -352)
+  assert.equal(createTrafficGuard({ directory }).pauseStatus(headers).cooldown, null)
+
+  calls.length = 0
+  const search = await requestBili('search', { directory, headers, transport, query: { search_type: 'video', keyword: '测试' } })
+  assert.equal(search.ok, true)
+  assert.deepEqual(calls, [['/x/web-interface/wbi/search/type', true]])
+
+  // 没有可用导航缓存时，动态详情走原有的无签名路径。
+  calls.length = 0
+  const detail = await requestBili('dynamicDetail', { directory, headers: { cookie: 'SESSDATA=fixture-nav-other' }, transport,
+    query: { id: '1', features: 'itemOpusStyle' } })
+  assert.equal(detail.ok, true)
+  assert.deepEqual(calls, [['/x/polymer/web-dynamic/v1/detail', false]])
+})
+
+test('the first navigation -352 does not block the signed request that triggered it', async () => {
+  const directory = path.join(home, 'nav-first-hit')
+  const calls = []
+  const transport = async url => {
+    const u = new URL(url)
+    calls.push(u.pathname)
+    if (u.pathname === '/x/web-interface/nav') return Response.json({ code: -352 })
+    return Response.json({ code: 0, data: {} })
+  }
+  const detail = await requestBili('dynamicDetail', { directory, transport, query: { id: '1', features: 'itemOpusStyle' } })
+  assert.equal(detail.ok, true)
+  assert.deepEqual(calls, ['/x/web-interface/nav', '/x/polymer/web-dynamic/v1/detail'])
+})
+
+test('WBI preparation preserves the global pause when the navigation cooldown lasts longer', async () => {
+  const directory = path.join(home, 'nav-and-global')
+  const calls = []
+  const transport = async input => {
+    const pathname = new URL(input).pathname
+    calls.push(pathname)
+    return pathname === '/x/web-interface/nav'
+      ? Response.json({ code: -352 }, { headers: { 'retry-after': '600' } })
+      : Response.json({ code: -412 })
+  }
+  await requestBili('nav', { directory, transport })
+  await requestBili('popular', { directory, transport })
+  const guard = createTrafficGuard({ directory })
+  assert.equal(guard.pauseStatus({}, '/x/web-interface/nav').cooldown.scope, 'endpoint')
+  await assert.rejects(requestBili('search', { directory, transport, query: { keyword: '测试' } }),
+    error => error.code === 'BILI_TRAFFIC_PAUSED' && error.pause?.cooldown?.operation === 'popular')
+  assert.deepEqual(calls, ['/x/web-interface/nav', '/x/web-interface/popular'])
+})
+
+test('WBI preparation does not fetch navigation keys for a cooling target endpoint', async () => {
+  const directory = path.join(home, 'target-scoped')
+  const query = { keyword: '测试' }
+  await requestBili('search', { directory, keys: wbiKeys, query,
+    transport: async () => Response.json({ code: -352 }) })
+  const calls = []
+  const transport = async url => {
+    calls.push(url)
+    return Response.json({ code: 0, data: { wbi_img: wbiKeys } })
+  }
+  await assert.rejects(requestBili('search', { directory, transport, query }),
+    error => error.code === 'BILI_TRAFFIC_PAUSED' && error.pause?.cooldown?.operation === 'search')
+  assert.deepEqual(calls, [])
+})
+
+test('refreshing only device cookies keeps metadata cache hits for the same account', async () => {
+  const directory = path.join(home, 'ticket-cache')
+  const options = { directory, query: { bvid: 'BV1fixture' }, keys: wbiKeys }
+  const before = { cookie: 'SESSDATA=fixture-ticket; buvid4=old; bili_ticket=old.ticket.value' }
+  const after = { cookie: 'SESSDATA=fixture-ticket; buvid4=new; bili_ticket=new.ticket.value' }
+  await requestBili('view', { ...options, headers: before, transport: async () => Response.json({ code: 0, data: { title: '缓存视频' } }) })
+  const hit = await requestBili('view', { ...options, headers: after, transport: async () => { throw Error('换票后应命中缓存') } })
+  assert.deepEqual([hit.source, hit.data.title], ['cache', '缓存视频'])
+  const other = await requestBili('view', { ...options, headers: { cookie: 'SESSDATA=fixture-other-account' },
+    transport: async () => Response.json({ code: 0, data: { title: '另一个账号' } }) })
+  assert.equal(other.data.title, '另一个账号')
+})
+
+test('an upgrade keeps existing metadata and recommendation caches available during cooldown', async () => {
+  const directory = path.join(home, 'cache-upgrade')
+  const { apiCache, feedSearchCache, traffic } = dataPathsFor(directory)
+  const now = Date.now()
+  const cookie = 'SESSDATA=fixture-upgrade; bili_jct=fixture-csrf'
+  const query = { aid: '9007199254740993' }
+  const search = { keyword: '测试推荐', order: 'pubdate', days: 7, account: '42' }
+  const searchParams = { ...search, page: 1, search_type: 'video' }
+  const writeLegacy = (file, id, params, payload) => {
+    const sorted = [...new URLSearchParams(params)].sort(([a], [b]) => a.localeCompare(b))
+    const key = 'v2:' + createHash('sha256').update(JSON.stringify([id, sorted, cookie, null])).digest('hex')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify({ [key]: { at: now - 1000, status: 200, payload } }))
+  }
+  writeLegacy(apiCache, 'view', query, { code: 0, data: query })
+  writeLegacy(feedSearchCache, 'searchFeed', searchParams, { code: 0, data: { result: [] } })
+  fs.mkdirSync(path.dirname(traffic), { recursive: true })
+  fs.writeFileSync(traffic, JSON.stringify({ until: now + 60_000 }))
+
+  const headers = { cookie: `${cookie}; buvid3=new-device; buvid4=device; bili_ticket=new.ticket.value` }
+  const calls = []
+  const transport = async url => { calls.push(url); throw Error('旧缓存可用时不应发出请求') }
+  const options = { directory, transport, headers }
+  const view = await requestBili('view', { ...options, query })
+  assert.deepEqual([view.source, view.data], ['stale', query])
+  assert.deepEqual(await searchFeedVideos(search, options), { code: 0, data: { result: [] } })
+  for (const file of [apiCache, feedSearchCache]) {
+    const entries = Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))
+    assert.equal(entries.length, 1)
+    assert.match(entries[0][0], /^v3:/)
+    assert.equal(entries[0][1].at, now - 1000)
+  }
+  await assert.rejects(requestBili('view', { ...options, query, headers: { cookie: 'SESSDATA=other' } }),
+    { code: 'BILI_TRAFFIC_PAUSED' })
+  assert.deepEqual(calls, [])
 })
 
 test.after(() => fs.rmSync(home, { recursive: true, force: true }))

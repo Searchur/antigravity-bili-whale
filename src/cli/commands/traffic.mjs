@@ -10,9 +10,10 @@ try {
   const guard=trafficGuard()
   if(command==='status') {
     const s=guard.status()
-    const { cooldown } = guard.pauseStatus({})
+    const { cooldown, endpointCooldowns } = guard.pauseStatus({})
     const last = s.last ? { ...s.last, label: biliOperationLabel(s.last.operation, s.last.method, s.last.endpoint) } : null
-    console.log(JSON.stringify({settings:riskSettings(),pausedUntil:cooldown?.until??null,reason:cooldown?.reason??null,manualAccounts:Object.keys(s.manual??{}).length,accounts:s.accounts??{},pending:Object.entries(s.operations??{}).filter(([,v])=>['unknown','pending'].includes(v.status)).map(([id,v])=>({id,...v})),last},null,2))
+    const scoped = endpointCooldowns.map(item => ({ label: item.label ?? null, endpoint: item.endpoint, until: item.until, reason: item.reason ?? null }))
+    console.log(JSON.stringify({settings:riskSettings(),pausedUntil:cooldown?.until??null,reason:cooldown?.reason??null,endpointCooldowns:scoped,manualAccounts:Object.keys(s.manual??{}).length,accounts:s.accounts??{},pending:Object.entries(s.operations??{}).filter(([,v])=>['unknown','pending'].includes(v.status)).map(([id,v])=>({id,...v})),last},null,2))
   } else if(command==='resume' && args.includes('--go')) {
     await guard.resume(biliHeaders(loadCred()))
     console.log('已解除当前账号的人工处理暂停；平台等待时间和发送记录仍保留。')

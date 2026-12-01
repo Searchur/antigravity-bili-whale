@@ -19,6 +19,9 @@ let credOk = false, credNote = ''
 let loginPaused = false
 let probedHeaders
 let loginAccount = null
+// 仅导航接口被限流时登录态无法在线校验，但不代表凭据失效，也不属于全局暂停。
+let loginDeferred = ''
+const deferredNote = '导航接口触发平台风控，暂时无法在线校验登录态；登录凭据本身不受影响，冷却结束后自动恢复。'
 try {
   const c = loadCred()
   const miss = ['sessdata', 'bili_jct'].filter((k) => !c[k])
@@ -30,13 +33,21 @@ try {
     if (credOk) {
       loginAccount = { mid: String(nav.data.mid ?? ''), name: String(nav.data.uname ?? '') }
       credNote = `已登录：${loginAccount.name}（UID ${loginAccount.mid}）`
+    } else if (nav.kind === 'rate-limit') {
+      // 限流响应不说明凭据无效；全局限流由第 8 项改判为全局暂停，接口限流在此暂缓。
+      loginDeferred = deferredNote
+      credNote = `登录态暂时无法在线校验：code=${nav.code}`
     } else {
       credNote = `cookie 无效：code=${nav.code} ${nav.message ?? ''} —— 请在左侧栏【哔哩哔哩大鲸鱼】重新扫码登录`
     }
   }
 } catch (e) {
-  loginPaused = e.code === 'BILI_TRAFFIC_PAUSED'
   credNote = `尚未登录或无法验证凭据：${e.message}`
+  if (e.code === 'BILI_TRAFFIC_PAUSED') {
+    // 全局冷却与人工暂停由第 8 项统一说明；仅导航接口冷却时暂缓校验，不提示重新扫码。
+    if (e.pause?.cooldown?.scope === 'endpoint' && !e.pause.manual) loginDeferred = deferredNote
+    else loginPaused = true
+  }
 }
 const loginCheck = {
   key: 'bili-login',
@@ -97,14 +108,19 @@ items.push({ key: 'data-dir', name: '独立数据目录可写', ok: dirOk, detai
 // 6. B 站限流
 try {
   const st = apiState()
+  // 个别接口冷却不影响其他请求，不算整体故障。
+  const partial = st.endpointCooldowns.map(item => `【${item.label}】约 ${item.minutesLeft} 分钟后恢复`).join('、')
   items.push({
     key: 'rate',
     name: 'B 站限流',
     ok: !st.banned,
     detail: st.banned
       ? `熔断中，约 ${st.banMinutesLeft} 分钟后恢复（原因 ${st.banWhy ?? '-'}）；缓存里 ${st.cacheEntries} 条可撑`
-      : `正常，元信息缓存 ${st.cacheEntries} 条`,
+      : partial
+        ? `部分接口冷却中：${partial}；其他接口照常请求，元信息缓存 ${st.cacheEntries} 条`
+        : `正常，元信息缓存 ${st.cacheEntries} 条`,
     fix: '等待退避恢复，期间只读缓存，勿频繁重试',
+    ...(!st.banned && partial ? { partial: true } : {}),
   })
 } catch {}
 
@@ -208,6 +224,10 @@ if (loginPaused) {
   loginCheck.paused = true
   loginCheck.detail = '全局请求保护已暂停在线登录校验。'
   loginCheck.fix = '请查看【全局防风控保护】。'
+} else if (loginDeferred) {
+  loginCheck.paused = true
+  loginCheck.detail = loginDeferred
+  loginCheck.fix = '等待导航接口冷却结束后重新检测，无需重新扫码。'
 }
 
 const bad = items.filter((i) => !i.ok)

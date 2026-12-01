@@ -28,6 +28,8 @@ import { createTrafficGuard } from '../bili/traffic.mjs'
 import { dmReadIssue } from '../bili/private-messages.mjs'
 import { pollDelay } from '../core/poll-policy.mjs'
 import { pullFeed, makeHeaders } from '../bili/message-feed.mjs'
+import { deviceFileFor, readDevice, withDevice } from '../bili/device-cookie.mjs'
+import { refreshDeviceCookies } from '../bili/device-refresh.mjs'
 import { resolveNodeRuntime, nodeEnv } from '../core/node-runtime.mjs'
 import { WHALE_HOME, credentialsPath, configPath, personaPath, dataPathsFor } from '../core/paths.mjs'
 import { makePlan, completePlan, historyOf, inWindow as isInWindow } from '../config/night-plan.mjs'
@@ -174,6 +176,19 @@ function initializeScheduler(host, opts, health) {
     if (!hasValidCredentials()) return true
     try { const c = files.read(CRED_REF); return !!traffic.pauseReason(makeHeaders(c)) }
     catch (e) { diagnose('scheduler-network-paused', e); return true }
+  }
+  const DEVICE_FILE = deviceFileFor(CRED_REF)
+  const deviceRefresh = opts.deviceRefresh ?? refreshDeviceCookies
+  let deviceBusy = false
+  // 已登录且没有全局冷却时补齐设备 Cookie；已齐全时不发请求，失败只记诊断。
+  const refreshDevice = async () => {
+    if (stopped || deviceBusy || networkPaused()) return { status: 'skipped' }
+    deviceBusy = true
+    try {
+      const headers = makeHeaders(withDevice(files.read(CRED_REF), readDevice(DEVICE_FILE)))
+      return await deviceRefresh({ headers, directory: whaleHome, signal: lifecycle.signal })
+    } catch (e) { diagnose('scheduler-device-refresh', e); return { status: 'error' } }
+    finally { deviceBusy = false }
   }
 
   const writeState = (o) => {
@@ -631,7 +646,7 @@ function initializeScheduler(host, opts, health) {
     try {
       validate()
       const cred = files.read(CRED_REF)
-      const H = makeHeaders(cred)
+      const H = makeHeaders(withDevice(cred, readDevice(DEVICE_FILE)))
       const previous = readL()
       const listenerState = previous?.identity?.account === identity.account && previous.identity.owner === identity.owner ? previous : {}
       const writeCursor = data => { checkIdentity(); writeL({ ...data, identity }) }
@@ -865,10 +880,10 @@ function initializeScheduler(host, opts, health) {
   ]
   let listenerConfig = listenerKeys(readCfgNow())
 
-  let timerFormation, timer, boot1, timer2, boot2, timerDm, bootDm
+  let timerFormation, timer, boot1, timer2, boot2, timerDm, bootDm, timerDevice, bootDevice
   const stopTimers = () => {
-    for (const handle of [timerFormation, timer, timer2, timerDm]) clearInterval(handle)
-    for (const handle of [boot1, boot2, bootDm, planTimer]) clearTimeout(handle)
+    for (const handle of [timerFormation, timer, timer2, timerDm, timerDevice]) clearInterval(handle)
+    for (const handle of [boot1, boot2, bootDm, bootDevice, planTimer]) clearTimeout(handle)
     planTimer = null; planTimerAt = 0
   }
 
@@ -883,6 +898,9 @@ function initializeScheduler(host, opts, health) {
     boot2 = setTimeout(() => { listenTick().catch(e => health.note('listener-error', 'listenTick', { error: e.code ?? e.name }, true)) }, 15_000)
     timerDm = setInterval(() => { dmTick().catch(e => health.note('listener-error', 'dmTick', { error: e.code ?? e.name }, true)) }, 20_000)
     bootDm = setTimeout(() => { dmTick().catch(e => health.note('listener-error', 'dmTick', { error: e.code ?? e.name }, true)) }, 25_000)
+    // 设备 Cookie：启动 5 秒后检查一次，之后每 10 分钟检查缺失与票据到期。
+    bootDevice = setTimeout(() => { void refreshDevice() }, 5_000)
+    timerDevice = setInterval(() => { void refreshDevice() }, 600_000)
     armPlanTimer()
   } catch (error) {
     stopTimers()
@@ -1028,6 +1046,7 @@ function initializeScheduler(host, opts, health) {
     tick,
     listenTick,
     dmTick,
+    refreshDevice,
     affectTick,
     affectStatus: () => affect.status(),
     formationTick,
