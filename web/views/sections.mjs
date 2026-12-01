@@ -302,7 +302,7 @@ export function renderPersonaTab(state, actions) {
 
   const personaCard = el('div', { className: 'card' },
     el('h2', {}, '人设正文'),
-    el('p', { className: 'card-sub' }, `仅对大鲸鱼的 B 站互动生效，不影响日常编程对话。保存路径：${state.personaPath || '%USERPROFILE%\\.antigravity-bili-whale\\persona.md'}。建议控制在 300–1500 字以获得最佳遵循效果，硬上限 ${MAX_PERSONA_CHARS} 字。`),
+    el('p', { className: 'card-sub' }, `仅对大鲸鱼的 B 站互动生效，不影响日常编程对话。建议控制在 300–1500 字以获得最佳遵循效果，硬上限 ${MAX_PERSONA_CHARS} 字。`),
     el('textarea', {
       className: 'textarea',
       rows: 9,
